@@ -34,6 +34,20 @@ object PulseColors {
     val CoachBorder = Color(0xFF1E3A44)
     val Amber = Color(0xFFF2A65A)
 
+    val Yellow = Color(0xFFF2C45A)
+
+    // Measurements card ("blueprint" look)
+    val MapBackground = Color(0xFF0D1E2C)
+    val MapBorder = Color(0xFF1E3A4E)
+    val MapGrid = Color(0xFF152D40)
+    val MapGuide = Color(0xFF2B5570)
+    val MapChipBorder = Color(0xFF3D7A99)
+    val MapChipText = Color(0xFFDDF1F8)
+    val MapPanel = Color(0xFF0A1823)
+    val MapText = Color(0xFFA9C7D6)
+    val Highlight = Color(0xFFFFB454)
+    val OnHighlight = Color(0xFF1F1300)
+
     val Zone1 = Color(0xFF4B5560)
     val Zone2 = Color(0xFF3F8FB8)
     val Zone3 = Color(0xFFF2C45A)
