@@ -19,7 +19,9 @@ data class UserProfile(
     val coachDataConsent: Boolean = false,
     val profileCompleted: Boolean = false,
     /** Admin-only: shows the entry to the PSDC raw-data screens. Ignored for non-admins. */
-    val developerToolsEnabled: Boolean = false
+    val developerToolsEnabled: Boolean = false,
+    /** Progress-photo reminder interval in weeks; null = default (4). */
+    val photoReminderWeeks: Int? = null
 ) {
     /** Max HR in bpm: the measured value, else the Tanaka estimate 208 − 0.7 × age. */
     val maxHr: Int? get() = maxHrOverride ?: age?.let { estimateMaxHr(it) }
