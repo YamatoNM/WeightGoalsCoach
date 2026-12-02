@@ -53,11 +53,6 @@ fun SessionsScreen() = PulseScreenFrame(eyebrow = "This week", title = "Sessions
 }
 
 @Composable
-fun BodyScreen() = PulseScreenFrame(eyebrow = "Manual log", title = "Body") {
-    PlaceholderCard("Weight, body fat, measurements and photos come in step 7.")
-}
-
-@Composable
 fun CoachScreen() = PulseScreenFrame(eyebrow = "Coach", title = "Coach") {
     PlaceholderCard("The rule-based Coach agent and chat come in step 7.")
 }

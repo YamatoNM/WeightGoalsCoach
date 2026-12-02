@@ -45,7 +45,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import com.polar.pulsecoach.ui.screens.BodyScreen
+import com.polar.pulsecoach.ui.body.BodyScreen
 import com.polar.pulsecoach.ui.screens.CoachScreen
 import com.polar.pulsecoach.ui.screens.GoalsScreen
 import com.polar.pulsecoach.ui.screens.HeartScreen
