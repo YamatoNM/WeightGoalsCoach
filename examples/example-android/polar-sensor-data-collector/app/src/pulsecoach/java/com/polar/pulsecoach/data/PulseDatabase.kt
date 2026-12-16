@@ -8,6 +8,7 @@ import androidx.room.Insert
 import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.RoomDatabase
+import androidx.room.Update
 import androidx.room.Upsert
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
@@ -17,20 +18,24 @@ import kotlinx.coroutines.flow.Flow
  * Local Pulse Coach database. Every row carries [ownerEmail] because several local
  * accounts can share one phone. Later steps (sessions, HR) add their tables here.
  *
- * Version history: 1 body log, 2 goals ([MIGRATION_1_2]). Add a migration for every
- * version bump so users keep their data.
+ * Version history: 1 body log, 2 goals ([MIGRATION_1_2]), 3 Verity Sense HR samples and
+ * recorded sessions ([MIGRATION_2_3]). Add a migration for every version bump so users
+ * keep their data. Migration SQL must match the generated `PulseDatabase_Impl` exactly
+ * (MigrationSqlTest checks this).
  */
 @Database(
     entities = [
         WeightEntryEntity::class, MeasurementEntity::class, PhotoCheckInEntity::class, ProgressPhotoEntity::class,
-        GoalEntity::class, GoalSuggestionDismissalEntity::class
+        GoalEntity::class, GoalSuggestionDismissalEntity::class,
+        HrSampleEntity::class, RecordedSessionEntity::class
     ],
-    version = 2,
+    version = 3,
     exportSchema = false
 )
 abstract class PulseDatabase : RoomDatabase() {
     abstract fun bodyDao(): BodyDao
     abstract fun goalDao(): GoalDao
+    abstract fun deviceDao(): DeviceDao
 
     companion object {
         val MIGRATION_1_2 = object : Migration(1, 2) {
@@ -47,6 +52,27 @@ abstract class PulseDatabase : RoomDatabase() {
                 )
             }
         }
+
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `hr_sample` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "`ownerEmail` TEXT NOT NULL, `timestamp` INTEGER NOT NULL, `bpm` INTEGER NOT NULL, `sessionId` INTEGER)"
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_hr_sample_ownerEmail_timestamp` ON `hr_sample` (`ownerEmail`, `timestamp`)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_hr_sample_sessionId` ON `hr_sample` (`sessionId`)")
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `recorded_session` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "`ownerEmail` TEXT NOT NULL, `deviceId` TEXT NOT NULL, `startedAt` INTEGER NOT NULL, `endedAt` INTEGER, " +
+                        "`sampleCount` INTEGER NOT NULL, `avgBpm` INTEGER, `maxBpm` INTEGER)"
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_recorded_session_ownerEmail_startedAt` ON `recorded_session` (`ownerEmail`, `startedAt`)"
+                )
+            }
+        }
+
+        val ALL_MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3)
     }
 }
 
@@ -161,4 +187,68 @@ interface GoalDao {
 
     @Upsert
     suspend fun dismiss(entry: GoalSuggestionDismissalEntity)
+}
+
+/**
+ * One heart-rate reading from the Verity Sense. [sessionId] is set for readings taken during a
+ * recorded session (about one a second); readings outside sessions are averaged into one row
+ * every 30 seconds and have no session.
+ */
+@Entity(tableName = "hr_sample", indices = [Index("ownerEmail", "timestamp"), Index("sessionId")])
+data class HrSampleEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val ownerEmail: String,
+    val timestamp: Long,
+    val bpm: Int,
+    val sessionId: Long? = null
+)
+
+/** A recording the user started and stopped. [endedAt] is null while it is running. */
+@Entity(tableName = "recorded_session", indices = [Index("ownerEmail", "startedAt")])
+data class RecordedSessionEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val ownerEmail: String,
+    val deviceId: String,
+    val startedAt: Long,
+    val endedAt: Long? = null,
+    val sampleCount: Int = 0,
+    val avgBpm: Int? = null,
+    val maxBpm: Int? = null
+)
+
+@Dao
+interface DeviceDao {
+    @Insert
+    suspend fun insertSamples(samples: List<HrSampleEntity>)
+
+    @Query("SELECT * FROM hr_sample WHERE ownerEmail = :owner AND timestamp >= :from AND timestamp < :to ORDER BY timestamp")
+    suspend fun samplesBetween(owner: String, from: Long, to: Long): List<HrSampleEntity>
+
+    @Query("SELECT * FROM hr_sample WHERE ownerEmail = :owner AND sessionId = :sessionId ORDER BY timestamp")
+    suspend fun sessionSamples(owner: String, sessionId: Long): List<HrSampleEntity>
+
+    /** Changes whenever new samples are stored; cheap to observe. */
+    @Query("SELECT MAX(timestamp) FROM hr_sample WHERE ownerEmail = :owner")
+    fun lastSampleTime(owner: String): Flow<Long?>
+
+    @Insert
+    suspend fun insertSession(session: RecordedSessionEntity): Long
+
+    @Update
+    suspend fun updateSession(session: RecordedSessionEntity)
+
+    @Query("SELECT * FROM recorded_session WHERE id = :id AND ownerEmail = :owner")
+    suspend fun session(owner: String, id: Long): RecordedSessionEntity?
+
+    @Query("SELECT * FROM recorded_session WHERE ownerEmail = :owner ORDER BY startedAt DESC")
+    fun sessions(owner: String): Flow<List<RecordedSessionEntity>>
+
+    @Query("SELECT * FROM recorded_session WHERE endedAt IS NULL")
+    suspend fun unfinishedSessions(): List<RecordedSessionEntity>
+
+    @Query("DELETE FROM recorded_session WHERE id = :id AND ownerEmail = :owner")
+    suspend fun deleteSession(owner: String, id: Long)
+
+    @Query("DELETE FROM hr_sample WHERE sessionId = :sessionId AND ownerEmail = :owner")
+    suspend fun deleteSessionSamples(owner: String, sessionId: Long)
 }

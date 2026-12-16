@@ -62,7 +62,7 @@ class SettingsViewModel @Inject constructor(private val repository: AuthReposito
 }
 
 @Composable
-fun SettingsScreen(onBack: () -> Unit, onEditProfile: () -> Unit, viewModel: SettingsViewModel = hiltViewModel()) {
+fun SettingsScreen(onBack: () -> Unit, onEditProfile: () -> Unit, onOpenSensor: () -> Unit = {}, viewModel: SettingsViewModel = hiltViewModel()) {
     val session by viewModel.session.collectAsState()
     val s = session ?: return
     val p = s.profile
@@ -92,6 +92,8 @@ fun SettingsScreen(onBack: () -> Unit, onEditProfile: () -> Unit, viewModel: Set
             InfoRow("Max HR", p.maxHr?.let { "$it bpm" + if (p.maxHrOverride == null) " (estimated)" else "" })
             SecondaryButton("Edit profile", onClick = onEditProfile, modifier = Modifier.fillMaxWidth())
         }
+
+        VerityDeviceCard(onOpenSensor = onOpenSensor)
 
         PulseCard {
             Text("Privacy", style = PulseText.SectionTitle, color = PulseColors.Text)

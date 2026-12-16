@@ -17,6 +17,7 @@ import androidx.navigation.ui.onNavDestinationSelected
 import androidx.navigation.ui.setupWithNavController
 import com.polar.androidcommunications.api.ble.model.polar.BlePolarDeviceCapabilitiesUtility
 import com.polar.polarsensordatacollector.R
+import com.polar.polarsensordatacollector.BuildConfig
 import com.polar.polarsensordatacollector.repository.PolarDeviceRepository
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
@@ -33,6 +34,9 @@ class MainActivity: AppCompatActivity() {
 
     override fun onDestroy() {
         super.onDestroy()
+        // In the Pulse Coach flavor these screens are an admin tool opened from Pulse Coach,
+        // which keeps using the same SDK instance afterwards, so it must stay alive.
+        if (BuildConfig.FLAVOR == "pulsecoach") return
         Log.d(TAG, "Shutting down Polar Sensor Data Collector app, shutting down Polar SDK")
         polarDeviceRepository.sdkShutDown()
     }
