@@ -24,7 +24,7 @@ object DataModule {
     @Singleton
     fun provideDatabase(@ApplicationContext context: Context): PulseDatabase =
         Room.databaseBuilder(context, PulseDatabase::class.java, "pulse_coach.db")
-            .addMigrations(PulseDatabase.MIGRATION_1_2)
+            .addMigrations(*PulseDatabase.ALL_MIGRATIONS)
             .build()
 
     @Provides
