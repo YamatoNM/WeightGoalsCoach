@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
 import java.time.ZoneId
 
 /** What the Coach can work with for the signed-in user. */
@@ -49,7 +50,7 @@ class CoachAgent(
             when {
                 key == null -> flowOf(CoachState.SignedOut)
                 !key.second -> flowOf(CoachState.NoConsent)
-                else -> combine(body.data, goals.data, heart) { b, g, h ->
+                else -> combine(body.data, goals.data, heart.onStart { emit(null) }) { b, g, h ->
                     // Ignore data of a previous account while the session switches.
                     if (b == null || b.profile.email != key.first) null
                     else CoachContext.of(b, g, clock(), zone()).withHeart(h)

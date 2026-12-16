@@ -19,11 +19,13 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.LinearProgressIndicator
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -209,6 +211,13 @@ private fun HrvCard(
     onCancel: () -> Unit,
     onDismiss: () -> Unit
 ) {
+    // Keep the screen on while the user sits still: the check stops when the screen pauses.
+    val running = check is HrvCheckUi.Starting || check is HrvCheckUi.Measuring
+    val view = LocalView.current
+    DisposableEffect(running) {
+        view.keepScreenOn = running
+        onDispose { view.keepScreenOn = false }
+    }
     PulseCard {
         Row(verticalAlignment = Alignment.Bottom) {
             Text("Morning HRV check", style = PulseText.SectionTitle, color = PulseColors.Text, modifier = Modifier.weight(1f))
