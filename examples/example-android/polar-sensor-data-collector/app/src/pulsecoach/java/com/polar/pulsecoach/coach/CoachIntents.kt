@@ -30,7 +30,9 @@ object IntentMatcher {
             p("what should i do|what to do|what do i do|today|tonight|this morning|plan|workout|train(?:ing)?|session|exercise|next step", 3)
         ),
         CoachIntent.STATUS to listOf(
-            p("how am i doing|how(?:'s| is) it going|how did i do|progress|overall|summary|summari[sz]e|update|status|report|trend|trends|week|month", 3)
+            p("how am i doing|how(?:'s| is) it going|how did i do|progress|overall|summary|summari[sz]e|update|status|report|trends?", 3),
+            // Time words alone are a weak hint: "my week" is a status question, "lost this week" is about weight.
+            p("week|month|lately", 1)
         ),
         CoachIntent.HELP to listOf(p("help|what can you|what do you know|who are you|how do you work", 3)),
         CoachIntent.GREETING to listOf(p("hi|hello|hey|morning|evening|thanks|thank you", 1))
