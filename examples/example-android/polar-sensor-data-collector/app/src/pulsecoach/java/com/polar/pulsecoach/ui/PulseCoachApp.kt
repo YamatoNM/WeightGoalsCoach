@@ -151,7 +151,8 @@ private fun MainFlow() {
                     onOpenCoach = { openTab(PulseTab.Coach) },
                     onOpenSettings = { navController.navigate(Routes.SETTINGS) },
                     onOpenSensor = { navController.navigate(Routes.SENSOR) },
-                    onOpenSessions = { openTab(PulseTab.Sessions) }
+                    // "Start session" on Today opens the live Workout screen.
+                    onOpenSessions = { navController.navigate(Routes.WORKOUT) { launchSingleTop = true } }
                 )
             }
             composable(PulseTab.Heart.route) { HeartScreen() }
