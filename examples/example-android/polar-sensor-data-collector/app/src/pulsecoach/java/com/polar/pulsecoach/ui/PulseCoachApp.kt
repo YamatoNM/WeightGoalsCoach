@@ -141,7 +141,9 @@ private fun MainFlow() {
             composable(PulseTab.Today.route) {
                 TodayScreen(
                     onOpenCoach = { openTab(PulseTab.Coach) },
-                    onOpenSettings = { navController.navigate(Routes.SETTINGS) }
+                    onOpenSettings = { navController.navigate(Routes.SETTINGS) },
+                    onOpenSensor = { navController.navigate(Routes.SENSOR) },
+                    onOpenSessions = { openTab(PulseTab.Sessions) }
                 )
             }
             composable(PulseTab.Heart.route) { HeartScreen() }
