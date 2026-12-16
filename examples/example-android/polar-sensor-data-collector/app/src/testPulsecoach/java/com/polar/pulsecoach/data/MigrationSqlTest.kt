@@ -61,6 +61,9 @@ class MigrationSqlTest {
     fun migration3to4MatchesGeneratedSchema() = check(PulseDatabase.MIGRATION_3_4)
 
     @Test
+    fun migration4to5MatchesGeneratedSchema() = check(PulseDatabase.MIGRATION_4_5)
+
+    @Test
     fun migrationsChainUpToCurrentVersion() {
         val m = PulseDatabase.ALL_MIGRATIONS
         m.toList().zipWithNext().forEach { (a, b) -> assertEquals(a.endVersion, b.startVersion) }

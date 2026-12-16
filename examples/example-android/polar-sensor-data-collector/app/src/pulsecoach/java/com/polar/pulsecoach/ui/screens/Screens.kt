@@ -57,11 +57,6 @@ fun HeartScreen() = PulseScreenFrame(eyebrow = "From Verity Sense", title = "Hea
 }
 
 @Composable
-fun SessionsScreen() = PulseScreenFrame(eyebrow = "This week", title = "Sessions") {
-    PlaceholderCard("Session recording and history come in step 6.")
-}
-
-@Composable
 private fun PlaceholderCard(text: String) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
