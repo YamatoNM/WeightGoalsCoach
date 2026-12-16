@@ -3,6 +3,7 @@ package com.polar.pulsecoach
 import android.os.Bundle
 import androidx.activity.compose.setContent
 import androidx.appcompat.app.AppCompatActivity
+import com.polar.pulsecoach.device.VerityBackgroundRunner
 import com.polar.pulsecoach.device.VerityRepository
 import com.polar.pulsecoach.ui.PulseCoachApp
 import com.polar.pulsecoach.ui.theme.PulseCoachTheme
@@ -20,6 +21,9 @@ import javax.inject.Inject
 class PulseCoachActivity : AppCompatActivity() {
     /** Injected at launch so the remembered Verity Sense reconnects right away. */
     @Inject lateinit var verity: VerityRepository
+
+    /** Starts the background service while a session records or background logging is on. */
+    @Inject lateinit var backgroundRunner: VerityBackgroundRunner
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

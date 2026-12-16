@@ -15,6 +15,12 @@
             </intent-filter>
         </activity>
 
+        <!-- Keeps the Verity Sense connected and logging with the screen locked. -->
+        <service
+            android:name="com.polar.pulsecoach.device.VerityService"
+            android:exported="false"
+            android:foregroundServiceType="connectedDevice" />
+
         <!-- The PSDC screens stay in the app for admins, but are not a launcher entry here. -->
         <activity
             android:name="com.polar.polarsensordatacollector.ui.landing.MainActivity"

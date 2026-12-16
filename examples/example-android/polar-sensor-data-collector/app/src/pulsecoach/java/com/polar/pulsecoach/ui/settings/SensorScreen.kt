@@ -1,5 +1,9 @@
 package com.polar.pulsecoach.ui.settings
 
+import android.Manifest
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -26,6 +30,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -33,6 +38,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import com.polar.pulsecoach.account.HeartRateZones
+import com.polar.pulsecoach.device.BluetoothPermissions
 import com.polar.pulsecoach.device.VerityConnectionState
 import com.polar.pulsecoach.ui.components.BackButton
 import com.polar.pulsecoach.ui.components.PrimaryButton
@@ -61,6 +67,16 @@ fun SensorScreen(onBack: () -> Unit, viewModel: SensorViewModel = hiltViewModel(
     val recording by viewModel.activeRecording.collectAsState()
     val sessions by viewModel.sessions.collectAsState()
     val message by viewModel.message.collectAsState()
+    val context = LocalContext.current
+    // A session runs in the background with a notification; ask once so it can be shown.
+    val startWithNotification = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+        viewModel.startRecording()
+    }
+    val startSession = {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !BluetoothPermissions.notificationsGranted(context)) {
+            startWithNotification.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else viewModel.startRecording()
+    }
 
     // Live streams run only while this screen is shown and the app is in front.
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -170,6 +186,7 @@ fun SensorScreen(onBack: () -> Unit, viewModel: SensorViewModel = hiltViewModel(
             if (rec != null) {
                 Row2("Recording since", time(rec.startedAt))
                 Row2("Elapsed", duration(now - rec.startedAt))
+                Text("Keeps recording with the screen locked. Stop it here or from the notification.", style = PulseText.Small, color = PulseColors.TextMuted)
                 PrimaryButton("Stop session", onClick = viewModel::stopRecording, modifier = Modifier.fillMaxWidth())
             } else {
                 Row2("Sessions stored", sessions.size.toString())
@@ -177,7 +194,7 @@ fun SensorScreen(onBack: () -> Unit, viewModel: SensorViewModel = hiltViewModel(
                     Row2("Last session", "${dateTime(last.startedAt)} · ${last.durationMs?.let(::duration) ?: "open"}" +
                         (last.avgBpm?.let { " · avg $it bpm" } ?: ""))
                 }
-                if (connected) SecondaryButton("Start session", onClick = viewModel::startRecording, modifier = Modifier.fillMaxWidth())
+                if (connected) SecondaryButton("Start session", onClick = startSession, modifier = Modifier.fillMaxWidth())
             }
         }
     }

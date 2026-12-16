@@ -96,6 +96,9 @@ class PolarVerityRepository(
      */
     private val ppiHr = MutableStateFlow<HrPoint?>(null)
 
+    private val _backgroundLogging = MutableStateFlow(false)
+    override val backgroundLogging: StateFlow<Boolean> = _backgroundLogging.asStateFlow()
+
     private val _activeRecording = MutableStateFlow<ActiveRecording?>(null)
     override val activeRecording: StateFlow<ActiveRecording?> = _activeRecording.asStateFlow()
     private var recordingOwner: String? = null
@@ -169,6 +172,11 @@ class PolarVerityRepository(
         }
     }.shareIn(scope, SharingStarted.WhileSubscribed(stopTimeoutMillis = 0), replay = 0)
 
+    override val needsBackground: Flow<Boolean> =
+        combine(_activeRecording, _backgroundLogging, savedId, owner) { rec, bg, id, o ->
+            rec != null || (bg && id != null && o != null)
+        }.distinctUntilChanged()
+
     override val sessions: Flow<List<RecordedSession>> = owner.flatMapLatest { o ->
         if (o == null) flowOf(emptyList()) else dao.sessions(o).map { list -> list.map { it.toModel() } }
     }
@@ -236,6 +244,12 @@ class PolarVerityRepository(
         if (id != null) disconnect(id)
     }
 
+    override fun setBackgroundLogging(enabled: Boolean) {
+        val o = owner.value ?: return
+        prefs.putString(backgroundKey(o), if (enabled) "1" else null)
+        _backgroundLogging.value = enabled
+    }
+
     override fun onPermissionsChanged() {
         permissionsGranted.value = hasPermissions()
         if (permissionsGranted.value && lastError.value == VerityError.PERMISSION_DENIED) lastError.value = null
@@ -298,6 +312,7 @@ class PolarVerityRepository(
             val previous = savedId.value
             if (previous != null && previous != id) disconnect(previous)
             savedName.value = o?.let { prefs.getString(nameKey(it)) }
+            _backgroundLogging.value = o?.let { prefs.getString(backgroundKey(it)) } == "1"
             savedId.value = id
             lastError.value = null
             if (id != null) connectQuietly(id)
@@ -550,6 +565,7 @@ class PolarVerityRepository(
 
     private fun idKey(o: String) = "verity_device_id:$o"
     private fun nameKey(o: String) = "verity_device_name:$o"
+    private fun backgroundKey(o: String) = "verity_background:$o"
 
     // endregion
 

@@ -9,6 +9,7 @@ import com.polar.pulsecoach.account.KeyValueStore
 import com.polar.pulsecoach.data.PulseDatabase
 import com.polar.pulsecoach.device.BluetoothPermissions
 import com.polar.pulsecoach.device.PolarVerityRepository
+import com.polar.pulsecoach.device.VerityBackgroundRunner
 import com.polar.pulsecoach.device.VerityRepository
 import com.polar.sdk.impl.BDBleApiImpl
 import dagger.Module
@@ -45,6 +46,11 @@ object DeviceModule {
         hasPermissions = { BluetoothPermissions.granted(context) },
         ioDispatcher = ioDispatcher
     )
+
+    @Provides
+    @Singleton
+    fun provideVerityBackgroundRunner(@ApplicationContext context: Context, verity: VerityRepository): VerityBackgroundRunner =
+        VerityBackgroundRunner(context, verity)
 }
 
 /** Device ids and names per account; not secret, so plain preferences. */
