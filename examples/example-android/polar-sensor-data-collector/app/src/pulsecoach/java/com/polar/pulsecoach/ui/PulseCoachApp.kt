@@ -47,7 +47,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.polar.pulsecoach.ui.body.BodyScreen
 import com.polar.pulsecoach.ui.screens.CoachScreen
-import com.polar.pulsecoach.ui.screens.GoalsScreen
+import com.polar.pulsecoach.ui.goals.GoalsScreen
 import com.polar.pulsecoach.ui.screens.HeartScreen
 import com.polar.pulsecoach.ui.screens.SessionsScreen
 import com.polar.pulsecoach.ui.screens.TodayScreen
@@ -109,6 +109,14 @@ private fun MainFlow() {
         currentDestination?.hierarchy?.any { it.route == tab.route } == true
     }
 
+    val openTab: (PulseTab) -> Unit = { tab ->
+        navController.navigate(tab.route) {
+            popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+            launchSingleTop = true
+            restoreState = true
+        }
+    }
+
     Scaffold(
         backgroundColor = PulseColors.Background,
         bottomBar = {
@@ -116,13 +124,7 @@ private fun MainFlow() {
             if (selectedTab != null) {
                 PulseBottomBar(
                     selected = selectedTab,
-                    onSelect = { tab ->
-                        navController.navigate(tab.route) {
-                            popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-                            launchSingleTop = true
-                            restoreState = true
-                        }
-                    }
+                    onSelect = openTab
                 )
             }
         }
@@ -136,7 +138,7 @@ private fun MainFlow() {
         ) {
             composable(PulseTab.Today.route) {
                 TodayScreen(
-                    onOpenCoach = { navController.navigate(PulseTab.Coach.route) },
+                    onOpenCoach = { openTab(PulseTab.Coach) },
                     onOpenSettings = { navController.navigate(Routes.SETTINGS) }
                 )
             }
@@ -144,7 +146,7 @@ private fun MainFlow() {
             composable(PulseTab.Sessions.route) { SessionsScreen() }
             composable(PulseTab.Body.route) { BodyScreen() }
             composable(PulseTab.Coach.route) { CoachScreen() }
-            composable(PulseTab.Goals.route) { GoalsScreen() }
+            composable(PulseTab.Goals.route) { GoalsScreen(onOpenCoach = { openTab(PulseTab.Coach) }) }
             composable(Routes.SETTINGS) {
                 SettingsScreen(
                     onBack = { navController.popBackStack() },

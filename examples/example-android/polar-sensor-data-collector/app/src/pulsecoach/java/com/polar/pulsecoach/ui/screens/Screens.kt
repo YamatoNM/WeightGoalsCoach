@@ -58,11 +58,6 @@ fun CoachScreen() = PulseScreenFrame(eyebrow = "Coach", title = "Coach") {
 }
 
 @Composable
-fun GoalsScreen() = PulseScreenFrame(eyebrow = "This month", title = "Goals") {
-    PlaceholderCard("Goals and Coach suggestions come in step 7.")
-}
-
-@Composable
 private fun PlaceholderCard(text: String) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
