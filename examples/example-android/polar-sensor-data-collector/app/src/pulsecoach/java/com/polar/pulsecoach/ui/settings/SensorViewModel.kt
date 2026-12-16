@@ -81,7 +81,8 @@ class SensorViewModel @Inject constructor(
         visibleJob = null
         if (!visible) return
         visibleJob = viewModelScope.launch {
-            launch { verity.heartRate.collect { _live.value = it } }
+            // 0 bpm means "no value yet" (e.g. while PPI starts); keep showing the last real one.
+            launch { verity.heartRate.collect { if (it.bpm > 0 || _live.value == null) _live.value = it } }
             launch { collectPpi() }
             launch {
                 while (true) {

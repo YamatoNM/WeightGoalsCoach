@@ -19,7 +19,9 @@ data class PpiPoint(
     /** The sensor's estimate of the absolute error, in ms. */
     val errorEstimateMs: Int = 0,
     /** Set by the sensor when the interval is unreliable (movement, poor contact). */
-    val blocker: Boolean = false
+    val blocker: Boolean = false,
+    /** HR from the sensor's PPI algorithm, 0 when not available. */
+    val hr: Int = 0
 )
 
 /**

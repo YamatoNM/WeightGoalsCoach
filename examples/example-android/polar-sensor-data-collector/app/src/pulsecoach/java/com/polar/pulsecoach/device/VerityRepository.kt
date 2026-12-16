@@ -26,8 +26,9 @@ interface VerityRepository {
     val heartRate: Flow<HrReading>
 
     /**
-     * Live pulse-to-pulse intervals from the optical sensor. The sensor takes a few seconds
-     * to start them. Only runs while collected, since it costs sensor battery.
+     * Live pulse-to-pulse intervals from the optical sensor. The sensor takes about 25 s to
+     * start them. Only runs while collected, since it costs sensor battery. While it runs,
+     * Verity Sense updates HR only every 5 s; [heartRate] fills the gaps from PPI.
      */
     val ppi: Flow<PpiPoint>
 

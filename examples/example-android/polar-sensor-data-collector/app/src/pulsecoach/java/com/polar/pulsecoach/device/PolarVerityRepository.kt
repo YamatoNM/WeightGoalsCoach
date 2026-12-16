@@ -86,6 +86,13 @@ class PolarVerityRepository(
     private val permissionsGranted = MutableStateFlow(hasPermissions())
     private val lastError = MutableStateFlow<VerityError?>(null)
 
+    /**
+     * Latest HR from the PPI algorithm. While PPI runs, Verity Sense switches to a separate
+     * algorithm and its HR service updates only every 5 s, reporting 0 in between
+     * (documentation/products/PolarVeritySense.md); [heartRate] fills those gaps from here.
+     */
+    private val ppiHr = MutableStateFlow<HrPoint?>(null)
+
     private val _activeRecording = MutableStateFlow<ActiveRecording?>(null)
     override val activeRecording: StateFlow<ActiveRecording?> = _activeRecording.asStateFlow()
     private var recordingOwner: String? = null
@@ -135,7 +142,11 @@ class PolarVerityRepository(
         if (id == null) emptyFlow()
         else deviceStream { api.startHrStreaming(id) }.recoverable("HR").transform { data ->
             val now = clock()
-            data.samples.forEach { emit(HrReading(now, it.hr, it.rrsMs, if (it.contactStatusSupported) it.contactStatus else null)) }
+            val fromPpi = ppiHr.value?.takeIf { now - it.timestamp <= PPI_HR_FRESH_MS }?.bpm ?: 0
+            data.samples.forEach {
+                val bpm = if (it.hr > 0) it.hr else fromPpi
+                emit(HrReading(now, bpm, it.rrsMs, if (it.contactStatusSupported) it.contactStatus else null))
+            }
         }
     }.shareIn(scope, SharingStarted.WhileSubscribed(stopTimeoutMillis = 5_000), replay = 0)
 
@@ -147,7 +158,10 @@ class PolarVerityRepository(
             }
         }) { api.startPpiStreaming(id) }.recoverable("PPI").transform { data ->
             val now = clock()
-            data.samples.forEach { emit(PpiPoint(now, it.ppi, it.errorEstimate, it.blockerBit)) }
+            data.samples.forEach {
+                if (it.hr > 0) ppiHr.value = HrPoint(now, it.hr)
+                emit(PpiPoint(now, it.ppi, it.errorEstimate, it.blockerBit, it.hr))
+            }
         }
     }.shareIn(scope, SharingStarted.WhileSubscribed(stopTimeoutMillis = 0), replay = 0)
 
@@ -522,5 +536,6 @@ class PolarVerityRepository(
         private const val FLUSH_SIZE = 60
         private const val FLUSH_INTERVAL_MS = 30_000L
         private const val STREAM_START_LOCK_MS = 5_000L
+        private const val PPI_HR_FRESH_MS = 6_000L
     }
 }

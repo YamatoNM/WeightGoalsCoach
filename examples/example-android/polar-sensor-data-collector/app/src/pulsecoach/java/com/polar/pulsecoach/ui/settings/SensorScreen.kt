@@ -140,10 +140,16 @@ fun SensorScreen(onBack: () -> Unit, viewModel: SensorViewModel = hiltViewModel(
                 else -> zone.label
             })
             Row2("Skin contact", fresh?.contact?.let { if (it) "Yes" else "No: check the armband" })
-            Row2("RR intervals", fresh?.rrsMs?.takeIf { it.isNotEmpty() }?.joinToString(", ") { "$it ms" })
+            fresh?.rrsMs?.takeIf { it.isNotEmpty() }?.let { rr -> Row2("RR intervals", rr.joinToString(", ") { "$it ms" }) }
             Row2("Last PPI", hrv.lastPpiMs?.let { "$it ms" })
             Row2("HRV (RMSSD, 1 min)", hrv.rmssdMs?.let { "${it.roundToInt()} ms" } ?: if (connected && hrv.error == null) "Measuring… keep still" else null)
             hrv.error?.let { Text(it, style = PulseText.Small, color = PulseColors.Amber) }
+            if (connected && hrv.error == null) {
+                Text(
+                    "While HRV is measured, Verity Sense updates heart rate every 5 seconds. The first values take about 25 seconds.",
+                    style = PulseText.Small, color = PulseColors.TextMuted
+                )
+            }
             if (!connected) Text("Connect your sensor to see live data.", style = PulseText.Small, color = PulseColors.TextMuted)
         }
 
