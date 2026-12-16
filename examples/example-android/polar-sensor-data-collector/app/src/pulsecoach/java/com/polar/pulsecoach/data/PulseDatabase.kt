@@ -19,7 +19,7 @@ import kotlinx.coroutines.flow.Flow
  * accounts can share one phone. Later steps (sessions, HR) add their tables here.
  *
  * Version history: 1 body log, 2 goals ([MIGRATION_1_2]), 3 Verity Sense HR samples and
- * recorded sessions ([MIGRATION_2_3]). Add a migration for every version bump so users
+ * recorded sessions ([MIGRATION_2_3]), 4 phone step counts per day ([MIGRATION_3_4]). Add a migration for every version bump so users
  * keep their data. Migration SQL must match the generated `PulseDatabase_Impl` exactly
  * (MigrationSqlTest checks this).
  */
@@ -27,15 +27,17 @@ import kotlinx.coroutines.flow.Flow
     entities = [
         WeightEntryEntity::class, MeasurementEntity::class, PhotoCheckInEntity::class, ProgressPhotoEntity::class,
         GoalEntity::class, GoalSuggestionDismissalEntity::class,
-        HrSampleEntity::class, RecordedSessionEntity::class
+        HrSampleEntity::class, RecordedSessionEntity::class,
+        DailyStepsEntity::class
     ],
-    version = 3,
+    version = 4,
     exportSchema = false
 )
 abstract class PulseDatabase : RoomDatabase() {
     abstract fun bodyDao(): BodyDao
     abstract fun goalDao(): GoalDao
     abstract fun deviceDao(): DeviceDao
+    abstract fun stepsDao(): StepsDao
 
     companion object {
         val MIGRATION_1_2 = object : Migration(1, 2) {
@@ -72,7 +74,16 @@ abstract class PulseDatabase : RoomDatabase() {
             }
         }
 
-        val ALL_MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3)
+        val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `daily_steps` (`ownerEmail` TEXT NOT NULL, `epochDay` INTEGER NOT NULL, " +
+                        "`steps` INTEGER NOT NULL, PRIMARY KEY(`ownerEmail`, `epochDay`))"
+                )
+            }
+        }
+
+        val ALL_MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
     }
 }
 
@@ -251,4 +262,27 @@ interface DeviceDao {
 
     @Query("DELETE FROM hr_sample WHERE sessionId = :sessionId AND ownerEmail = :owner")
     suspend fun deleteSessionSamples(owner: String, sessionId: Long)
+}
+
+/** Steps counted by the phone on one local day ([java.time.LocalDate.toEpochDay]). */
+@Entity(tableName = "daily_steps", primaryKeys = ["ownerEmail", "epochDay"])
+data class DailyStepsEntity(
+    val ownerEmail: String,
+    val epochDay: Long,
+    val steps: Int
+)
+
+@Dao
+interface StepsDao {
+    @Upsert
+    suspend fun upsert(entry: DailyStepsEntity)
+
+    @Query("SELECT steps FROM daily_steps WHERE ownerEmail = :owner AND epochDay = :epochDay")
+    suspend fun stepsOn(owner: String, epochDay: Long): Int?
+
+    @Query("SELECT steps FROM daily_steps WHERE ownerEmail = :owner AND epochDay = :epochDay")
+    fun observeStepsOn(owner: String, epochDay: Long): Flow<Int?>
+
+    @Query("SELECT * FROM daily_steps WHERE ownerEmail = :owner AND epochDay BETWEEN :fromDay AND :toDay ORDER BY epochDay")
+    fun between(owner: String, fromDay: Long, toDay: Long): Flow<List<DailyStepsEntity>>
 }
