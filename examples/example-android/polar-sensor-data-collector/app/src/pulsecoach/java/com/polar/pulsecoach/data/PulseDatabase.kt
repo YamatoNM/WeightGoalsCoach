@@ -19,7 +19,8 @@ import kotlinx.coroutines.flow.Flow
  * accounts can share one phone. Later steps (sessions, HR) add their tables here.
  *
  * Version history: 1 body log, 2 goals ([MIGRATION_1_2]), 3 Verity Sense HR samples and
- * recorded sessions ([MIGRATION_2_3]), 4 phone step counts per day ([MIGRATION_3_4]). Add a migration for every version bump so users
+ * recorded sessions ([MIGRATION_2_3]), 4 phone step counts per day ([MIGRATION_3_4]), 5 workout details (activity, notes,
+ * effort) per recorded session ([MIGRATION_4_5]). Add a migration for every version bump so users
  * keep their data. Migration SQL must match the generated `PulseDatabase_Impl` exactly
  * (MigrationSqlTest checks this).
  */
@@ -28,9 +29,10 @@ import kotlinx.coroutines.flow.Flow
         WeightEntryEntity::class, MeasurementEntity::class, PhotoCheckInEntity::class, ProgressPhotoEntity::class,
         GoalEntity::class, GoalSuggestionDismissalEntity::class,
         HrSampleEntity::class, RecordedSessionEntity::class,
-        DailyStepsEntity::class
+        DailyStepsEntity::class,
+        WorkoutDetailEntity::class
     ],
-    version = 4,
+    version = 5,
     exportSchema = false
 )
 abstract class PulseDatabase : RoomDatabase() {
@@ -38,6 +40,7 @@ abstract class PulseDatabase : RoomDatabase() {
     abstract fun goalDao(): GoalDao
     abstract fun deviceDao(): DeviceDao
     abstract fun stepsDao(): StepsDao
+    abstract fun workoutDao(): WorkoutDao
 
     companion object {
         val MIGRATION_1_2 = object : Migration(1, 2) {
@@ -83,7 +86,17 @@ abstract class PulseDatabase : RoomDatabase() {
             }
         }
 
-        val ALL_MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+        val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `workout_detail` (`sessionId` INTEGER NOT NULL, `ownerEmail` TEXT NOT NULL, " +
+                        "`activity` TEXT NOT NULL, `notes` TEXT, `rpe` INTEGER, PRIMARY KEY(`sessionId`))"
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_workout_detail_ownerEmail` ON `workout_detail` (`ownerEmail`)")
+            }
+        }
+
+        val ALL_MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
     }
 }
 
@@ -285,4 +298,33 @@ interface StepsDao {
 
     @Query("SELECT * FROM daily_steps WHERE ownerEmail = :owner AND epochDay BETWEEN :fromDay AND :toDay ORDER BY epochDay")
     fun between(owner: String, fromDay: Long, toDay: Long): Flow<List<DailyStepsEntity>>
+}
+
+/**
+ * What the user said about one recorded session ([RecordedSessionEntity.id]): the activity
+ * picked before starting, and notes and effort (RPE 1–10) added after stopping.
+ */
+@Entity(tableName = "workout_detail", indices = [Index("ownerEmail")])
+data class WorkoutDetailEntity(
+    @PrimaryKey val sessionId: Long,
+    val ownerEmail: String,
+    /** [com.polar.pulsecoach.sessions.Activity] name. */
+    val activity: String,
+    val notes: String? = null,
+    val rpe: Int? = null
+)
+
+@Dao
+interface WorkoutDao {
+    @Query("SELECT * FROM workout_detail WHERE ownerEmail = :owner")
+    fun details(owner: String): Flow<List<WorkoutDetailEntity>>
+
+    @Query("SELECT * FROM workout_detail WHERE ownerEmail = :owner AND sessionId = :sessionId")
+    suspend fun detail(owner: String, sessionId: Long): WorkoutDetailEntity?
+
+    @Upsert
+    suspend fun upsert(detail: WorkoutDetailEntity)
+
+    @Query("DELETE FROM workout_detail WHERE ownerEmail = :owner AND sessionId = :sessionId")
+    suspend fun delete(owner: String, sessionId: Long)
 }
