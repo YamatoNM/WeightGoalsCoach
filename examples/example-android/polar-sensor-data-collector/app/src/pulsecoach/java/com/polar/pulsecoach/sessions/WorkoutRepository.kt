@@ -9,8 +9,10 @@ import com.polar.pulsecoach.device.RecordedSession
 import com.polar.pulsecoach.device.VerityError
 import com.polar.pulsecoach.device.VerityException
 import com.polar.pulsecoach.device.VerityRepository
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
@@ -46,7 +48,7 @@ class WorkoutRepository(
             withContext(ioDispatcher) { dao.upsert(WorkoutDetailEntity(recording.sessionId, owner, activity.name)) }
         } catch (e: Exception) {
             // The recording runs either way; it just shows as "Session" without its activity.
-            if (e is kotlinx.coroutines.CancellationException) throw e
+            if (e is CancellationException) throw e
         }
         return recording
     }
@@ -66,9 +68,11 @@ class WorkoutRepository(
     }
 
     /** Deletes the session, its HR and its details. Stops it first if it is the running one. */
-    suspend fun delete(sessionId: Long) {
+    suspend fun delete(sessionId: Long) = withContext(NonCancellable) {
+        // NonCancellable: the screen closes as soon as the session is gone from the list.
+        val owner = owner()
         verity.deleteSession(sessionId)
-        withContext(ioDispatcher) { dao.delete(owner(), sessionId) }
+        withContext(ioDispatcher) { dao.delete(owner, sessionId) }
     }
 
     private fun owner(): String = auth.session.value?.profile?.email ?: throw VerityException(VerityError.NOT_SIGNED_IN)
