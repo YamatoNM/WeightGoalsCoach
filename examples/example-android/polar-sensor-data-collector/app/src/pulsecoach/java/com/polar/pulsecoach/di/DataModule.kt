@@ -7,6 +7,7 @@ import com.polar.pulsecoach.account.AuthRepository
 import com.polar.pulsecoach.body.BodyRepository
 import com.polar.pulsecoach.body.PhotoStore
 import com.polar.pulsecoach.data.PulseDatabase
+import com.polar.pulsecoach.goals.GoalRepository
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -22,7 +23,9 @@ object DataModule {
     @Provides
     @Singleton
     fun provideDatabase(@ApplicationContext context: Context): PulseDatabase =
-        Room.databaseBuilder(context, PulseDatabase::class.java, "pulse_coach.db").build()
+        Room.databaseBuilder(context, PulseDatabase::class.java, "pulse_coach.db")
+            .addMigrations(PulseDatabase.MIGRATION_1_2)
+            .build()
 
     @Provides
     @Singleton
@@ -32,4 +35,13 @@ object DataModule {
         @ApplicationContext context: Context,
         @IoDispatcher ioDispatcher: CoroutineDispatcher
     ): BodyRepository = BodyRepository(db.bodyDao(), auth, PhotoStore(context), ioDispatcher)
+
+    @Provides
+    @Singleton
+    fun provideGoalRepository(
+        db: PulseDatabase,
+        auth: AuthRepository,
+        body: BodyRepository,
+        @IoDispatcher ioDispatcher: CoroutineDispatcher
+    ): GoalRepository = GoalRepository(db.goalDao(), auth, body, ioDispatcher)
 }
