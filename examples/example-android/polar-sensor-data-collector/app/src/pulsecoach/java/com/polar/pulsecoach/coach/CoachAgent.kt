@@ -61,12 +61,14 @@ class CoachAgent(
     /** The single most important insight, for the Today card. */
     val topInsight: Flow<CoachInsight?> = insights.map { it.firstOrNull() }
 
-    /** Runs every rule over [ctx]. A failing rule is skipped, never fatal. */
-    fun run(ctx: CoachContext): List<CoachInsight> = rank(rules.flatMap { rule ->
-        runCatching { rule.evaluate(ctx) }.getOrDefault(emptyList())
-    })
+    fun run(ctx: CoachContext): List<CoachInsight> = evaluate(rules, ctx)
 
     companion object {
+        /** Runs every rule over [ctx] and ranks the result. A failing rule is skipped, never fatal. */
+        fun evaluate(rules: List<CoachRule>, ctx: CoachContext): List<CoachInsight> = rank(rules.flatMap { rule ->
+            runCatching { rule.evaluate(ctx) }.getOrDefault(emptyList())
+        })
+
         /** Highest priority first; warnings before other kinds at equal priority; one per id. */
         fun rank(insights: List<CoachInsight>): List<CoachInsight> = insights
             .sortedWith(compareByDescending<CoachInsight> { it.priority }.thenBy { it.kind.ordinal })
