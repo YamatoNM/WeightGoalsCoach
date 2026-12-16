@@ -42,6 +42,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavType
+import androidx.navigation.navArgument
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -50,8 +52,11 @@ import com.polar.pulsecoach.ui.body.BodyScreen
 import com.polar.pulsecoach.ui.coach.CoachScreen
 import com.polar.pulsecoach.ui.goals.GoalsScreen
 import com.polar.pulsecoach.ui.screens.HeartScreen
-import com.polar.pulsecoach.ui.screens.SessionsScreen
 import com.polar.pulsecoach.ui.screens.TodayScreen
+import com.polar.pulsecoach.ui.sessions.SessionDetailScreen
+import com.polar.pulsecoach.ui.sessions.SessionDetailViewModel
+import com.polar.pulsecoach.ui.sessions.SessionsScreen
+import com.polar.pulsecoach.ui.workout.WorkoutScreen
 import com.polar.pulsecoach.ui.theme.PulseColors
 import com.polar.pulsecoach.ui.theme.PulseText
 
@@ -71,6 +76,9 @@ private object Routes {
     const val SETTINGS = "settings"
     const val EDIT_PROFILE = "settings/profile"
     const val SENSOR = "settings/sensor"
+    const val WORKOUT = "workout"
+    const val SESSION = "sessions/{${SessionDetailViewModel.ARG_ID}}"
+    fun session(id: Long) = "sessions/$id"
 }
 
 /** Picks the flow from the session: signed out → auth, new account → profile setup, else the tabs. */
@@ -122,7 +130,7 @@ private fun MainFlow() {
     Scaffold(
         backgroundColor = PulseColors.Background,
         bottomBar = {
-            // Settings screens are full-screen, without the tab bar.
+            // Settings, workout and session detail are full-screen, without the tab bar.
             if (selectedTab != null) {
                 PulseBottomBar(
                     selected = selectedTab,
@@ -145,7 +153,12 @@ private fun MainFlow() {
                 )
             }
             composable(PulseTab.Heart.route) { HeartScreen() }
-            composable(PulseTab.Sessions.route) { SessionsScreen() }
+            composable(PulseTab.Sessions.route) {
+                SessionsScreen(
+                    onStartWorkout = { navController.navigate(Routes.WORKOUT) { launchSingleTop = true } },
+                    onOpenSession = { navController.navigate(Routes.session(it)) }
+                )
+            }
             composable(PulseTab.Body.route) { BodyScreen() }
             composable(PulseTab.Coach.route) { CoachScreen(onOpenSettings = { navController.navigate(Routes.SETTINGS) }) }
             composable(PulseTab.Goals.route) { GoalsScreen(onOpenCoach = { openTab(PulseTab.Coach) }) }
@@ -158,6 +171,16 @@ private fun MainFlow() {
             }
             composable(Routes.EDIT_PROFILE) { ProfileScreen(setup = false, onDone = { navController.popBackStack() }) }
             composable(Routes.SENSOR) { SensorScreen(onBack = { navController.popBackStack() }) }
+            composable(Routes.WORKOUT) {
+                WorkoutScreen(
+                    onClose = { navController.popBackStack() },
+                    onOpenSettings = { navController.navigate(Routes.SETTINGS) }
+                )
+            }
+            composable(
+                Routes.SESSION,
+                arguments = listOf(navArgument(SessionDetailViewModel.ARG_ID) { type = NavType.LongType })
+            ) { SessionDetailScreen(onBack = { navController.popBackStack() }) }
         }
     }
 }
