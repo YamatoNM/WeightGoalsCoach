@@ -1,4 +1,4 @@
-[Back to main page](../../README.md)
+[Back to main page](../../README-SDK.md)
 
 # Polar Verity Sense Optical heart rate sensor
 

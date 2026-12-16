@@ -31,7 +31,7 @@ Do not copy API patterns from memory or from older guides without confirming aga
 
 Supported platforms, minimum OS/SDK versions, dependency coordinates, installation steps, and required permissions are version-specific. Read them from:
 
-- [README.md](README.md) — Quickstart, installation, dependencies, and required permissions for both platforms.
+- [README-SDK.md](README-SDK.md) — Quickstart, installation, dependencies, and required permissions for both platforms.
 - Build manifests — the authoritative declared versions and dependencies:
   - Android: [sources/Android/android-communications/library/build.gradle](sources/Android/android-communications/library/build.gradle)
   - iOS: [PolarBleSdk.podspec](PolarBleSdk.podspec), [Package.swift](Package.swift)
@@ -43,7 +43,7 @@ Supported platforms, minimum OS/SDK versions, dependency coordinates, installati
 
 Device support and per-device feature availability change as new products ship. Do not hardcode a device list. Read:
 
-- [README.md](README.md) — "Supported products" table.
+- [README-SDK.md](README-SDK.md) — "Supported products" table.
 - [documentation/products/](documentation/products/) — per-device capability guides.
 - [documentation/products/polar_device_capabilities.json](documentation/products/polar_device_capabilities.json) — machine-readable device capabilities.
 

@@ -65,7 +65,7 @@ Do not hardcode the iOS deployment target or dependency versions — they change
 
 - [PolarBleSdk.podspec](/PolarBleSdk.podspec)
 - [Package.swift](/Package.swift)
-- [README.md](/README.md) — iOS getting-started / installation.
+- [README-SDK.md](/README-SDK.md) — iOS getting-started / installation.
 
 ## watchOS
 

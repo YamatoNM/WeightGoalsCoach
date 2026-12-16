@@ -1,4 +1,4 @@
-[Back to main page](../../README.md)
+[Back to main page](../../README-SDK.md)
 
 # Polar Vantage V3, Vantage M3, Grit X2 Pro and Grit X2 watches
 

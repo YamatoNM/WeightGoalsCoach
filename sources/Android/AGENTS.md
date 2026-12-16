@@ -49,7 +49,7 @@ See the [Android example app](/examples/example-android/) for the current ViewMo
 
 Bluetooth permissions must be granted at runtime before any SDK call. The exact set depends on the Android version the app targets (e.g. `BLUETOOTH_SCAN` / `BLUETOOTH_CONNECT` on newer Android, `ACCESS_FINE_LOCATION` on older). For the authoritative manifest entries and the runtime-request flow:
 
-- [README.md](/README.md) — required permissions list.
+- [README-SDK.md](/README-SDK.md) — required permissions list.
 - [Android example app](/examples/example-android/) — full manifest and runtime-request implementation.
 
 ## Minimum SDK version and dependencies
@@ -57,7 +57,7 @@ Bluetooth permissions must be granted at runtime before any SDK call. The exact 
 Do not hardcode the minimum SDK version or dependency versions — they change between releases (the 7.0.0 migration raised the minimum and swapped RxJava for Kotlin Coroutines). Read the current values from the library build manifest:
 
 - [build.gradle](/sources/Android/android-communications/library/build.gradle)
-- [README.md](/README.md) — Android getting-started / installation.
+- [README-SDK.md](/README-SDK.md) — Android getting-started / installation.
 
 If your app's `minSdk` is lower than the SDK's, either raise it or guard SDK calls behind a runtime API-level check.
 

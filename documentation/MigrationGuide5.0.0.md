@@ -1,4 +1,4 @@
-[Back to main page](../README.md)
+[Back to main page](../README-SDK.md)
 
 # PolarBleSDK 5.0.0 Migration Guide
 
