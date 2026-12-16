@@ -93,6 +93,8 @@ fun SettingsScreen(onBack: () -> Unit, onEditProfile: () -> Unit, viewModel: Set
             SecondaryButton("Edit profile", onClick = onEditProfile, modifier = Modifier.fillMaxWidth())
         }
 
+        VerityDeviceCard()
+
         PulseCard {
             Text("Privacy", style = PulseText.SectionTitle, color = PulseColors.Text)
             SwitchRow(
