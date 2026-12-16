@@ -46,7 +46,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.polar.pulsecoach.ui.body.BodyScreen
-import com.polar.pulsecoach.ui.screens.CoachScreen
+import com.polar.pulsecoach.ui.coach.CoachScreen
 import com.polar.pulsecoach.ui.goals.GoalsScreen
 import com.polar.pulsecoach.ui.screens.HeartScreen
 import com.polar.pulsecoach.ui.screens.SessionsScreen
@@ -145,7 +145,7 @@ private fun MainFlow() {
             composable(PulseTab.Heart.route) { HeartScreen() }
             composable(PulseTab.Sessions.route) { SessionsScreen() }
             composable(PulseTab.Body.route) { BodyScreen() }
-            composable(PulseTab.Coach.route) { CoachScreen() }
+            composable(PulseTab.Coach.route) { CoachScreen(onOpenSettings = { navController.navigate(Routes.SETTINGS) }) }
             composable(PulseTab.Goals.route) { GoalsScreen(onOpenCoach = { openTab(PulseTab.Coach) }) }
             composable(Routes.SETTINGS) {
                 SettingsScreen(
