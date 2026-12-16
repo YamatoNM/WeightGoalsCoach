@@ -3,6 +3,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <!-- Counting steps with the phone's step counter (Android 10+ asks at runtime). -->
+    <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
+
     <application>
         <activity
             android:name="com.polar.pulsecoach.PulseCoachActivity"

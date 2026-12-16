@@ -11,6 +11,9 @@ import com.polar.pulsecoach.device.BluetoothPermissions
 import com.polar.pulsecoach.device.PolarVerityRepository
 import com.polar.pulsecoach.device.VerityBackgroundRunner
 import com.polar.pulsecoach.device.VerityRepository
+import com.polar.pulsecoach.steps.PhoneStepsRepository
+import com.polar.pulsecoach.steps.StepPermissions
+import com.polar.pulsecoach.steps.StepsRepository
 import com.polar.sdk.impl.BDBleApiImpl
 import dagger.Module
 import dagger.Provides
@@ -44,6 +47,22 @@ object DeviceModule {
         auth = auth,
         prefs = PlainPreferencesStore(context.getSharedPreferences("pulse_coach_device", Context.MODE_PRIVATE)),
         hasPermissions = { BluetoothPermissions.granted(context) },
+        ioDispatcher = ioDispatcher
+    )
+
+    @Provides
+    @Singleton
+    fun provideStepsRepository(
+        @ApplicationContext context: Context,
+        db: PulseDatabase,
+        auth: AuthRepository,
+        @IoDispatcher ioDispatcher: CoroutineDispatcher
+    ): StepsRepository = PhoneStepsRepository(
+        context = context,
+        dao = db.stepsDao(),
+        auth = auth,
+        prefs = PlainPreferencesStore(context.getSharedPreferences("pulse_coach_steps", Context.MODE_PRIVATE)),
+        hasPermission = { StepPermissions.granted(context) },
         ioDispatcher = ioDispatcher
     )
 
