@@ -1,6 +1,9 @@
 package com.polar.pulsecoach.device
 
 import android.util.Log
+import com.polar.androidcommunications.api.ble.exceptions.BleControlPointCommandError
+import com.polar.androidcommunications.api.ble.model.gatt.client.pmd.PmdControlPointResponse
+import com.polar.androidcommunications.api.ble.model.gatt.client.pmd.PmdMeasurementType
 import com.polar.polarsensordatacollector.repository.DeviceConnectionState
 import com.polar.polarsensordatacollector.repository.PolarDeviceRepository
 import com.polar.pulsecoach.account.AuthRepository
@@ -156,7 +159,7 @@ class PolarVerityRepository(
             if (PolarBleApi.PolarDeviceDataType.PPI !in api.getAvailableOnlineStreamDataTypes(id)) {
                 throw VerityException(VerityError.UNSUPPORTED)
             }
-        }) { api.startPpiStreaming(id) }.recoverable("PPI").transform { data ->
+        }) { api.startPpiStreaming(id) }.recoverable("PPI", onAlreadyRunning = { stopPpi(id) }).transform { data ->
             val now = clock()
             data.samples.forEach {
                 if (it.hr > 0) ppiHr.value = HrPoint(now, it.hr)
@@ -505,8 +508,14 @@ class PolarVerityRepository(
      * races), a few times with a pause; reports the error otherwise. A disconnect ends the
      * stream quietly: it restarts when the device is back.
      */
-    private fun <T> Flow<T>.recoverable(name: String): Flow<T> = retryWhen { cause, attempt ->
+    private fun <T> Flow<T>.recoverable(name: String, onAlreadyRunning: (suspend () -> Unit)? = null): Flow<T> = retryWhen { cause, attempt ->
         if (cause is CancellationException) return@retryWhen false
+        if (onAlreadyRunning != null && cause.isAlreadyRunning() && attempt < 3) {
+            Log.i(TAG, "$name still running on the sensor; stopping it and starting again")
+            onAlreadyRunning()
+            delay(1_000L)
+            return@retryWhen true
+        }
         val error = VerityError.of(cause)
         Log.w(TAG, "$name stream failed ($error), attempt $attempt", cause)
         val transient = error == VerityError.NOT_READY || error == VerityError.TIMEOUT || error == VerityError.INTERNAL
@@ -518,6 +527,22 @@ class PolarVerityRepository(
         val error = VerityError.of(cause)
         if (error != VerityError.DISCONNECTED && error != VerityError.NOT_CONNECTED) lastError.value = error
         if (error == VerityError.UNSUPPORTED) throw VerityException(error, cause)
+    }
+
+    /**
+     * The sensor still measures from an earlier stream: the SDK sends the stop command in the
+     * background when a stream is cancelled, and it can be lost (e.g. when the screen locks).
+     */
+    private fun Throwable.isAlreadyRunning(): Boolean =
+        this is BleControlPointCommandError && error == PmdControlPointResponse.PmdControlPointResponseCode.ERROR_ALREADY_IN_STATE
+
+    private suspend fun stopPpi(id: String) {
+        try {
+            deviceLock.withLock { api.stopStreaming(id, PmdMeasurementType.PPI) }
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            Log.w(TAG, "Stopping PPI failed: ${VerityError.of(e)}", e)
+        }
     }
 
     private fun RecordedSessionEntity.toModel() = RecordedSession(id, deviceId, startedAt, endedAt, sampleCount, avgBpm, maxBpm)
