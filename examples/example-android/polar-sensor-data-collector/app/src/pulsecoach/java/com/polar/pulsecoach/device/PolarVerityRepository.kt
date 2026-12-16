@@ -90,9 +90,9 @@ class PolarVerityRepository(
     private val lastError = MutableStateFlow<VerityError?>(null)
 
     /**
-     * Latest HR from the PPI algorithm. While PPI runs, Verity Sense switches to a separate
-     * algorithm and its HR service updates only every 5 s, reporting 0 in between
-     * (documentation/products/PolarVeritySense.md); [heartRate] fills those gaps from here.
+     * Latest HR from PPI. While PPI runs, Verity Sense switches to a separate algorithm and its
+     * HR service updates only every 5 s (documentation/products/PolarVeritySense.md); on the
+     * test sensor (Pixel 9, Dec 2026) it sent 0 the whole time. [heartRate] fills 0s from here.
      */
     private val ppiHr = MutableStateFlow<HrPoint?>(null)
 
@@ -162,8 +162,9 @@ class PolarVerityRepository(
         }) { api.startPpiStreaming(id) }.recoverable("PPI", onAlreadyRunning = { stopPpi(id) }).transform { data ->
             val now = clock()
             data.samples.forEach {
-                if (it.hr > 0) ppiHr.value = HrPoint(now, it.hr)
-                emit(PpiPoint(now, it.ppi, it.errorEstimate, it.blockerBit, it.hr))
+                val point = PpiPoint(now, it.ppi, it.errorEstimate, it.blockerBit, it.hr)
+                HeartStats.bpmOf(point)?.let { bpm -> ppiHr.value = HrPoint(now, bpm) }
+                emit(point)
             }
         }
     }.shareIn(scope, SharingStarted.WhileSubscribed(stopTimeoutMillis = 0), replay = 0)
