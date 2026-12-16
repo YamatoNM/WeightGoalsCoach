@@ -43,13 +43,18 @@ Work in progress, built step by step.
 |---|---|
 | Scaffold, theme, bottom navigation | Done |
 | Accounts, profile, settings, admin role | Done (local accounts) |
+| Verity Sense device layer | Done: pairing, auto-reconnect, live HR and PPI, recording, background logging. Tested with a real sensor |
+| Sensor screen (Settings) | Done |
 | Body | Done |
-| Goals | Done. Sessions, zone and resting-HR goals start tracking once the device layer lands |
-| Verity Sense device layer | In progress |
-| Coach | In progress |
-| Today, Heart, Sessions | Planned, after the device layer |
+| Goals | Done |
+| Coach | Done (rule-based, uses body, goal and heart data) |
+| Today | Done, including phone step counting |
+| Heart | Done, including the 2-minute HRV check |
+| Sessions and Workout | Done |
 
-Log in, register and Coach run locally for now. The account layer sits behind an `AuthRepository` interface so a server can replace it later.
+Today, Heart, Sessions and Workout are built and unit-tested, but not yet fully checked on a phone with the sensor.
+
+Log in and register run locally for now. The account layer sits behind an `AuthRepository` interface so a server can replace it later.
 
 ## How it works
 
