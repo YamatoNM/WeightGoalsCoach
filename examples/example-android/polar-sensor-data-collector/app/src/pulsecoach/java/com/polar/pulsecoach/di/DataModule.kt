@@ -43,5 +43,5 @@ object DataModule {
         auth: AuthRepository,
         body: BodyRepository,
         @IoDispatcher ioDispatcher: CoroutineDispatcher
-    ): GoalRepository = GoalRepository(db.goalDao(), auth, body, ioDispatcher)
+    ): GoalRepository = GoalRepository(db.goalDao(), db.deviceDao(), auth, body, ioDispatcher)
 }

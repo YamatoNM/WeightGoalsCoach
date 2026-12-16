@@ -89,7 +89,8 @@ object HeartStats {
 
     /**
      * Milliseconds spent in each HR zone (keys 1–5, always all present). Each reading counts
-     * until the next one, at most [maxGapMs]; readings below Zone 1 are not counted.
+     * until the next one; a reading followed by a gap longer than [maxGapMs] (sensor off) and
+     * readings below Zone 1 are not counted.
      */
     fun timeInZones(samples: List<HrPoint>, zones: List<HeartRateZone>, maxGapMs: Long = MAX_GAP_MS): Map<Int, Long> {
         val result = (1..5).associateWith { 0L }.toMutableMap()
@@ -98,7 +99,8 @@ object HeartStats {
         for (i in 0 until s.size - 1) {
             val zone = HeartRateZones.zoneOf(s[i].bpm, zones)
             if (zone == 0) continue
-            val dt = (s[i + 1].timestamp - s[i].timestamp).coerceIn(0L, maxGapMs)
+            val dt = s[i + 1].timestamp - s[i].timestamp
+            if (dt > maxGapMs) continue
             result[zone] = result.getValue(zone) + dt
         }
         return result

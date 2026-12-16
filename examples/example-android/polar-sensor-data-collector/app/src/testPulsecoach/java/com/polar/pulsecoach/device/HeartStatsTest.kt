@@ -54,18 +54,18 @@ class HeartStatsTest {
     }
 
     @Test
-    fun timeInZonesCountsTimeUntilNextReadingCappedAtGaps() {
+    fun timeInZonesCountsTimeUntilNextReadingButNotGaps() {
         val zones = HeartRateZones.fromMaxHr(190) // Z1 95–113, Z2 114–132, Z3 133–151, Z4 152–170, Z5 171+
         val t0 = at("2026-12-14", 18, 0)
         val samples = listOf(
             HrPoint(t0, 120),               // Z2 for 60 s
             HrPoint(t0 + 60_000, 140),      // Z3 for 30 s
-            HrPoint(t0 + 90_000, 175),      // Z5, then a 10 min gap → counts 60 s
+            HrPoint(t0 + 90_000, 175),      // Z5, then a 10 min gap: sensor off, not counted
             HrPoint(t0 + 690_000, 80),      // below Z1: not counted
             HrPoint(t0 + 720_000, 100)      // last reading: no duration
         )
         val ms = HeartStats.timeInZones(samples, zones)
-        assertEquals(mapOf(1 to 0L, 2 to 60_000L, 3 to 30_000L, 4 to 0L, 5 to 60_000L), ms)
+        assertEquals(mapOf(1 to 0L, 2 to 60_000L, 3 to 30_000L, 4 to 0L, 5 to 0L), ms)
         assertEquals(1f, HeartStats.minutesInZones(samples, zones)[2]!!, 0f)
         assertEquals((1..5).associateWith { 0L }, HeartStats.timeInZones(samples, emptyList()))
     }
