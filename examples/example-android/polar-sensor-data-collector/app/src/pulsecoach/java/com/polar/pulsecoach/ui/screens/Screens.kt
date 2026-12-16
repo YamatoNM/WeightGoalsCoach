@@ -3,6 +3,8 @@ package com.polar.pulsecoach.ui.screens
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -20,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import com.polar.pulsecoach.ui.PulseScreenFrame
 import com.polar.pulsecoach.ui.theme.PulseColors
 import com.polar.pulsecoach.ui.theme.PulseText
+import com.polar.pulsecoach.ui.today.StepsCard
 
 // Step 1 placeholders: each screen has its header from the design. Content arrives in later steps.
 
@@ -39,7 +42,10 @@ fun TodayScreen(onOpenCoach: () -> Unit, onOpenSettings: () -> Unit) = PulseScre
         }
     }
 ) {
-    PlaceholderCard("Live heart rate, Coach insight, stat tiles and time in zones come in step 4.")
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        StepsCard()
+        PlaceholderCard("Live heart rate, Coach insight, stat tiles and time in zones come in step 4.")
+    }
 }
 
 @Composable
