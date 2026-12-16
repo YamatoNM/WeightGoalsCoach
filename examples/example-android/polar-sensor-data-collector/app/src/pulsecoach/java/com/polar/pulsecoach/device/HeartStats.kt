@@ -156,6 +156,16 @@ object HeartStats {
         return if (pairs < minPairs) null else sqrt(sumSq / pairs)
     }
 
+    /**
+     * Heart rate of one PPI sample: the sensor's own HR when it gives one, else 60000 / PPI.
+     * Null for flagged or implausible intervals.
+     */
+    fun bpmOf(p: PpiPoint, maxErrorMs: Int = 25): Int? {
+        if (p.hr in PLAUSIBLE_BPM) return p.hr
+        if (p.blocker || p.errorEstimateMs > maxErrorMs || p.ppiMs !in 300..2000) return null
+        return kotlin.math.round(60_000.0 / p.ppiMs).toInt().takeIf { it in PLAUSIBLE_BPM }
+    }
+
     /** Average and highest bpm of [samples], or nulls when there are none. */
     fun summary(samples: List<HrPoint>): Pair<Int?, Int?> {
         val s = samples.filter { it.bpm in PLAUSIBLE_BPM }

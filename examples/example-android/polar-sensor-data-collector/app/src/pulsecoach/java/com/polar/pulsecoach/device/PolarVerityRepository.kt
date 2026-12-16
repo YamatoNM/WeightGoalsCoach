@@ -1,6 +1,9 @@
 package com.polar.pulsecoach.device
 
 import android.util.Log
+import com.polar.androidcommunications.api.ble.exceptions.BleControlPointCommandError
+import com.polar.androidcommunications.api.ble.model.gatt.client.pmd.PmdControlPointResponse
+import com.polar.androidcommunications.api.ble.model.gatt.client.pmd.PmdMeasurementType
 import com.polar.polarsensordatacollector.repository.DeviceConnectionState
 import com.polar.polarsensordatacollector.repository.PolarDeviceRepository
 import com.polar.pulsecoach.account.AuthRepository
@@ -87,11 +90,14 @@ class PolarVerityRepository(
     private val lastError = MutableStateFlow<VerityError?>(null)
 
     /**
-     * Latest HR from the PPI algorithm. While PPI runs, Verity Sense switches to a separate
-     * algorithm and its HR service updates only every 5 s, reporting 0 in between
-     * (documentation/products/PolarVeritySense.md); [heartRate] fills those gaps from here.
+     * Latest HR from PPI. While PPI runs, Verity Sense switches to a separate algorithm and its
+     * HR service updates only every 5 s (documentation/products/PolarVeritySense.md); on the
+     * test sensor (Pixel 9, Dec 2026) it sent 0 the whole time. [heartRate] fills 0s from here.
      */
     private val ppiHr = MutableStateFlow<HrPoint?>(null)
+
+    private val _backgroundLogging = MutableStateFlow(false)
+    override val backgroundLogging: StateFlow<Boolean> = _backgroundLogging.asStateFlow()
 
     private val _activeRecording = MutableStateFlow<ActiveRecording?>(null)
     override val activeRecording: StateFlow<ActiveRecording?> = _activeRecording.asStateFlow()
@@ -156,14 +162,20 @@ class PolarVerityRepository(
             if (PolarBleApi.PolarDeviceDataType.PPI !in api.getAvailableOnlineStreamDataTypes(id)) {
                 throw VerityException(VerityError.UNSUPPORTED)
             }
-        }) { api.startPpiStreaming(id) }.recoverable("PPI").transform { data ->
+        }) { api.startPpiStreaming(id) }.recoverable("PPI", onAlreadyRunning = { stopPpi(id) }).transform { data ->
             val now = clock()
             data.samples.forEach {
-                if (it.hr > 0) ppiHr.value = HrPoint(now, it.hr)
-                emit(PpiPoint(now, it.ppi, it.errorEstimate, it.blockerBit, it.hr))
+                val point = PpiPoint(now, it.ppi, it.errorEstimate, it.blockerBit, it.hr)
+                HeartStats.bpmOf(point)?.let { bpm -> ppiHr.value = HrPoint(now, bpm) }
+                emit(point)
             }
         }
     }.shareIn(scope, SharingStarted.WhileSubscribed(stopTimeoutMillis = 0), replay = 0)
+
+    override val needsBackground: Flow<Boolean> =
+        combine(_activeRecording, _backgroundLogging, savedId, owner) { rec, bg, id, o ->
+            rec != null || (bg && id != null && o != null)
+        }.distinctUntilChanged()
 
     override val sessions: Flow<List<RecordedSession>> = owner.flatMapLatest { o ->
         if (o == null) flowOf(emptyList()) else dao.sessions(o).map { list -> list.map { it.toModel() } }
@@ -232,6 +244,12 @@ class PolarVerityRepository(
         if (id != null) disconnect(id)
     }
 
+    override fun setBackgroundLogging(enabled: Boolean) {
+        val o = owner.value ?: return
+        prefs.putString(backgroundKey(o), if (enabled) "1" else null)
+        _backgroundLogging.value = enabled
+    }
+
     override fun onPermissionsChanged() {
         permissionsGranted.value = hasPermissions()
         if (permissionsGranted.value && lastError.value == VerityError.PERMISSION_DENIED) lastError.value = null
@@ -294,6 +312,7 @@ class PolarVerityRepository(
             val previous = savedId.value
             if (previous != null && previous != id) disconnect(previous)
             savedName.value = o?.let { prefs.getString(nameKey(it)) }
+            _backgroundLogging.value = o?.let { prefs.getString(backgroundKey(it)) } == "1"
             savedId.value = id
             lastError.value = null
             if (id != null) connectQuietly(id)
@@ -505,8 +524,14 @@ class PolarVerityRepository(
      * races), a few times with a pause; reports the error otherwise. A disconnect ends the
      * stream quietly: it restarts when the device is back.
      */
-    private fun <T> Flow<T>.recoverable(name: String): Flow<T> = retryWhen { cause, attempt ->
+    private fun <T> Flow<T>.recoverable(name: String, onAlreadyRunning: (suspend () -> Unit)? = null): Flow<T> = retryWhen { cause, attempt ->
         if (cause is CancellationException) return@retryWhen false
+        if (onAlreadyRunning != null && cause.isAlreadyRunning() && attempt < 3) {
+            Log.i(TAG, "$name still running on the sensor; stopping it and starting again")
+            onAlreadyRunning()
+            delay(1_000L)
+            return@retryWhen true
+        }
         val error = VerityError.of(cause)
         Log.w(TAG, "$name stream failed ($error), attempt $attempt", cause)
         val transient = error == VerityError.NOT_READY || error == VerityError.TIMEOUT || error == VerityError.INTERNAL
@@ -520,10 +545,27 @@ class PolarVerityRepository(
         if (error == VerityError.UNSUPPORTED) throw VerityException(error, cause)
     }
 
+    /**
+     * The sensor still measures from an earlier stream: the SDK sends the stop command in the
+     * background when a stream is cancelled, and it can be lost (e.g. when the screen locks).
+     */
+    private fun Throwable.isAlreadyRunning(): Boolean =
+        this is BleControlPointCommandError && error == PmdControlPointResponse.PmdControlPointResponseCode.ERROR_ALREADY_IN_STATE
+
+    private suspend fun stopPpi(id: String) {
+        try {
+            deviceLock.withLock { api.stopStreaming(id, PmdMeasurementType.PPI) }
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            Log.w(TAG, "Stopping PPI failed: ${VerityError.of(e)}", e)
+        }
+    }
+
     private fun RecordedSessionEntity.toModel() = RecordedSession(id, deviceId, startedAt, endedAt, sampleCount, avgBpm, maxBpm)
 
     private fun idKey(o: String) = "verity_device_id:$o"
     private fun nameKey(o: String) = "verity_device_name:$o"
+    private fun backgroundKey(o: String) = "verity_background:$o"
 
     // endregion
 

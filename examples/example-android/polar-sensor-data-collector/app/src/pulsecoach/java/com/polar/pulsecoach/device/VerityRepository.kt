@@ -19,6 +19,17 @@ interface VerityRepository {
     val activeRecording: StateFlow<ActiveRecording?>
 
     /**
+     * The account chose to keep logging HR with the app in the background (all-day resting
+     * HR and zone minutes). A recording always keeps running in the background.
+     */
+    val backgroundLogging: StateFlow<Boolean>
+
+    /** True while the app should stay alive in the background: a recording, or background logging with a paired sensor. */
+    val needsBackground: Flow<Boolean>
+
+    fun setBackgroundLogging(enabled: Boolean)
+
+    /**
      * Live heart rate (about one reading a second) while connected. Waits while disconnected
      * and resumes after a reconnect. HR is also logged to the database in the background
      * while the device is connected (every reading during a recording, else a 30 s average).

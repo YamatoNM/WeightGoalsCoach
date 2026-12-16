@@ -1,6 +1,11 @@
 package com.polar.pulsecoach.ui.settings
 
+import android.Manifest
 import android.bluetooth.BluetoothAdapter
+import android.os.Build
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material.Switch
+import androidx.compose.material.SwitchDefaults
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
@@ -57,6 +62,9 @@ import javax.inject.Inject
 @HiltViewModel
 class VerityDeviceViewModel @Inject constructor(private val verity: VerityRepository) : ViewModel() {
     val status: StateFlow<VerityStatus> = verity.status
+    val backgroundLogging: StateFlow<Boolean> = verity.backgroundLogging
+
+    fun setBackgroundLogging(enabled: Boolean) = verity.setBackgroundLogging(enabled)
 
     private val _scanning = MutableStateFlow(false)
     val scanning: StateFlow<Boolean> = _scanning.asStateFlow()
@@ -129,7 +137,12 @@ fun VerityDeviceCard(onOpenSensor: (() -> Unit)? = null, viewModel: VerityDevice
     val scanning by viewModel.scanning.collectAsState()
     val found by viewModel.found.collectAsState()
     val message by viewModel.message.collectAsState()
+    val background by viewModel.backgroundLogging.collectAsState()
     val context = LocalContext.current
+    // The switch turns on whatever the answer: the notification is only hidden without it.
+    val notificationLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+        viewModel.setBackgroundLogging(true)
+    }
 
     val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         viewModel.onPermissionsChanged()
@@ -210,6 +223,32 @@ fun VerityDeviceCard(onOpenSensor: (() -> Unit)? = null, viewModel: VerityDevice
                 PrimaryButton("Find my Verity Sense", onClick = viewModel::startScan, modifier = Modifier.fillMaxWidth())
             } else {
                 SecondaryButton("Pair a different sensor", onClick = viewModel::startScan, modifier = Modifier.fillMaxWidth())
+            }
+        }
+        if (status.deviceId != null) {
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .toggleable(value = background, role = Role.Switch) { on ->
+                        if (on && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !BluetoothPermissions.notificationsGranted(context)) {
+                            notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                        } else viewModel.setBackgroundLogging(on)
+                    },
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text("Log heart rate in the background", style = PulseText.Body.copy(fontSize = 14.sp), color = PulseColors.Text)
+                    Text(
+                        "Keeps your sensor connected with the screen locked, for resting HR and zone minutes. " +
+                            "Shows a notification and uses more battery. Recorded sessions always continue in the background.",
+                        style = PulseText.Small, color = PulseColors.TextMuted
+                    )
+                }
+                Switch(
+                    checked = background, onCheckedChange = null,
+                    colors = SwitchDefaults.colors(checkedThumbColor = PulseColors.Cyan, checkedTrackColor = PulseColors.Cyan, uncheckedThumbColor = PulseColors.TextMuted)
+                )
             }
         }
         if (status.deviceId != null && onOpenSensor != null) {

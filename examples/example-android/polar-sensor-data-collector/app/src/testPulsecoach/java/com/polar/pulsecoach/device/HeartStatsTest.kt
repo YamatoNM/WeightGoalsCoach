@@ -117,6 +117,15 @@ class HeartStatsTest {
     }
 
     @Test
+    fun bpmFromPpiPrefersSensorHrElseInterval() {
+        assertEquals(72, HeartStats.bpmOf(PpiPoint(0, 959, hr = 72)))
+        assertEquals(63, HeartStats.bpmOf(PpiPoint(0, 959)))      // 60000 / 959 = 62.6
+        assertNull(HeartStats.bpmOf(PpiPoint(0, 959, blocker = true)))
+        assertNull(HeartStats.bpmOf(PpiPoint(0, 959, errorEstimateMs = 60)))
+        assertNull(HeartStats.bpmOf(PpiPoint(0, 100)))
+    }
+
+    @Test
     fun summaryAndAverager() {
         assertEquals(120 to 150, HeartStats.summary(listOf(HrPoint(0, 100), HrPoint(1, 110), HrPoint(2, 150), HrPoint(3, 0))))
         assertEquals(null to null, HeartStats.summary(emptyList()))
