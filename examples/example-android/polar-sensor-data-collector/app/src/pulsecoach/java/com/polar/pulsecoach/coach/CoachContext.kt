@@ -34,8 +34,7 @@ data class CoachContext(
     val now: Long,
     val zone: ZoneId = ZoneId.systemDefault(),
 
-    // TODO(device layer): fill these from the Verity Sense repositories in `device/`
-    //  (resting HR, PPI → RMSSD, recorded sessions, zone minutes) once they store data.
+    // Device fields, filled by CoachAgent from heart.HeartSummary (stored HR, sessions, HRV checks).
     /** Latest morning resting HR, bpm. */
     val restingHr: Float? = null,
     /** 28-day average resting HR, bpm. */

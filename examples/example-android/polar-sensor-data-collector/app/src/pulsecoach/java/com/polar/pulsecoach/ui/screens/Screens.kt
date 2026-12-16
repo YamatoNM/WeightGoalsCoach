@@ -3,8 +3,6 @@ package com.polar.pulsecoach.ui.screens
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -22,13 +20,21 @@ import androidx.compose.ui.unit.dp
 import com.polar.pulsecoach.ui.PulseScreenFrame
 import com.polar.pulsecoach.ui.theme.PulseColors
 import com.polar.pulsecoach.ui.theme.PulseText
-import com.polar.pulsecoach.ui.today.StepsCard
+import com.polar.pulsecoach.ui.heart.HeartContent
+import com.polar.pulsecoach.ui.today.TodayContent
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
 
 // Step 1 placeholders: each screen has its header from the design. Content arrives in later steps.
 
 @Composable
-fun TodayScreen(onOpenCoach: () -> Unit, onOpenSettings: () -> Unit) = PulseScreenFrame(
-    eyebrow = "Today",
+fun TodayScreen(
+    onOpenCoach: () -> Unit,
+    onOpenSettings: () -> Unit,
+    onOpenSensor: () -> Unit = onOpenSettings,
+    onOpenSessions: () -> Unit = {}
+) = PulseScreenFrame(
+    eyebrow = LocalDate.now().format(DateTimeFormatter.ofPattern("EEE · d MMM")),
     title = "Today",
     trailing = {
         IconButton(
@@ -42,15 +48,12 @@ fun TodayScreen(onOpenCoach: () -> Unit, onOpenSettings: () -> Unit) = PulseScre
         }
     }
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        StepsCard()
-        PlaceholderCard("Live heart rate, Coach insight, stat tiles and time in zones come in step 4.")
-    }
+    TodayContent(onOpenCoach = onOpenCoach, onOpenSensor = onOpenSensor, onOpenSessions = onOpenSessions)
 }
 
 @Composable
 fun HeartScreen() = PulseScreenFrame(eyebrow = "From Verity Sense", title = "Heart") {
-    PlaceholderCard("Day / Week / Month charts, zones and the 2-min HRV check come in step 5.")
+    HeartContent()
 }
 
 @Composable
