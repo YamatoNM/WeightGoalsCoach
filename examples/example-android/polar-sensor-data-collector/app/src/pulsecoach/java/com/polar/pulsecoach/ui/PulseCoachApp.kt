@@ -32,6 +32,7 @@ import com.polar.pulsecoach.ui.auth.LoginScreen
 import com.polar.pulsecoach.ui.auth.RegisterScreen
 import com.polar.pulsecoach.ui.auth.RootViewModel
 import com.polar.pulsecoach.ui.profile.ProfileScreen
+import com.polar.pulsecoach.ui.settings.SensorScreen
 import com.polar.pulsecoach.ui.settings.SettingsScreen
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -69,6 +70,7 @@ private object Routes {
     const val REGISTER = "register"
     const val SETTINGS = "settings"
     const val EDIT_PROFILE = "settings/profile"
+    const val SENSOR = "settings/sensor"
 }
 
 /** Picks the flow from the session: signed out → auth, new account → profile setup, else the tabs. */
@@ -150,10 +152,12 @@ private fun MainFlow() {
             composable(Routes.SETTINGS) {
                 SettingsScreen(
                     onBack = { navController.popBackStack() },
-                    onEditProfile = { navController.navigate(Routes.EDIT_PROFILE) }
+                    onEditProfile = { navController.navigate(Routes.EDIT_PROFILE) },
+                    onOpenSensor = { navController.navigate(Routes.SENSOR) }
                 )
             }
             composable(Routes.EDIT_PROFILE) { ProfileScreen(setup = false, onDone = { navController.popBackStack() }) }
+            composable(Routes.SENSOR) { SensorScreen(onBack = { navController.popBackStack() }) }
         }
     }
 }

@@ -122,9 +122,9 @@ class VerityDeviceViewModel @Inject constructor(private val verity: VerityReposi
     }
 }
 
-/** "Your Verity Sense" card: find, connect and forget the account's sensor. */
+/** "Your Verity Sense" card: find, connect and forget the account's sensor; [onOpenSensor] opens the Sensor screen. */
 @Composable
-fun VerityDeviceCard(viewModel: VerityDeviceViewModel = hiltViewModel()) {
+fun VerityDeviceCard(onOpenSensor: (() -> Unit)? = null, viewModel: VerityDeviceViewModel = hiltViewModel()) {
     val status by viewModel.status.collectAsState()
     val scanning by viewModel.scanning.collectAsState()
     val found by viewModel.found.collectAsState()
@@ -211,6 +211,9 @@ fun VerityDeviceCard(viewModel: VerityDeviceViewModel = hiltViewModel()) {
             } else {
                 SecondaryButton("Pair a different sensor", onClick = viewModel::startScan, modifier = Modifier.fillMaxWidth())
             }
+        }
+        if (status.deviceId != null && onOpenSensor != null) {
+            PrimaryButton("Sensor details & live data", onClick = onOpenSensor, modifier = Modifier.fillMaxWidth())
         }
         if (status.deviceId != null) {
             SecondaryButton("Forget this sensor", onClick = viewModel::forget, modifier = Modifier.fillMaxWidth(), contentColor = PulseColors.Accent)
