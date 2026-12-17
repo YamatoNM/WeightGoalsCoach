@@ -28,3 +28,5 @@
 #-renamesourcefileattribute SourceFile
 #-keepattributes SourceFile,LineNumberTable
 #-printmapping outputfile.txt
+# Pulse Coach backup JSON: field names are the file format, never rename them.
+-keepclassmembers class com.polar.pulsecoach.backup.BackupFile$* { <fields>; }
