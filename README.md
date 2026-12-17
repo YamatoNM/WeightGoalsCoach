@@ -34,6 +34,7 @@ Also included:
 - Local accounts with log in and register.
 - A profile with height, weight, age, body fat and max HR. Max HR is estimated with Tanaka (208 − 0.7 × age) unless you set it, and HR zones are 50/60/70/80/90 % of max HR.
 - Settings, including consent for Coach to read your data.
+- Reminders for the morning HRV check, weigh-ins (on days you pick) and progress photos (when due), each at a time you choose and skipped when already done that day. Tapping one opens the right tab.
 - Backup and export: save everything (optionally with progress photos) to one zip file wherever you choose, restore it on this or another phone, or export weight, measurements, sessions and HRV checks as CSV.
 
 ## Status
@@ -53,6 +54,7 @@ Work in progress, built step by step.
 | Heart | Done, including the 2-minute HRV check |
 | Sessions and Workout | Done |
 | Backup, restore and CSV export | Done |
+| Reminders | Done (unit-tested; notifications not yet checked on the phone) |
 
 Every tab has been checked on a Pixel 9 with a Verity Sense, including the HRV check, a workout recorded in the background, and a backup restored on the phone.
 
