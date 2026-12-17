@@ -10,9 +10,19 @@ import com.polar.pulsecoach.goals.Goal
 import com.polar.pulsecoach.goals.GoalType
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.After
+import org.junit.Before
 import org.junit.Test
+import java.util.Locale
 
 class CoachResponderTest {
+    private val savedLocale = Locale.getDefault()
+
+    // Coach numbers follow the phone's locale; pin it so expected texts use "70.5".
+    @Before fun pinLocale() = Locale.setDefault(Locale.US)
+
+    @After fun restoreLocale() = Locale.setDefault(savedLocale)
+
 
     private val weightGoal = Goal(1, GoalType.WEIGHT, 80f, startValue = 90f, createdAt = 0, deadlineEpochDay = epochDayIn(28))
     private val full = ctx(
@@ -52,7 +62,7 @@ class CoachResponderTest {
         assertEquals("Body weight 80.0 kg: 87.0 kg now, 30 % of the way, due 13 Jan.", ask("my goals").text)
 
         val status = ask("how am I doing")
-        assertContains(status.text, "You weigh 87.0 kg, −3.0 kg over 21 days. Body fat 24.0 %. 0 of 1 goals reached.")
+        assertContains(status.text, "You weigh 87.0 kg, −3.0 kg over 21 days. Body fat 24.0 %. 0 of 1 goal reached.")
         assertContains(status.text, "The main thing right now:")
 
         val today = ask("what should I do today")

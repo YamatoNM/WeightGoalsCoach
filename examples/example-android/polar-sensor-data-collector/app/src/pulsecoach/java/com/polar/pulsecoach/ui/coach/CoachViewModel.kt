@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.polar.pulsecoach.coach.CoachAgent
 import com.polar.pulsecoach.coach.CoachContext
+import com.polar.pulsecoach.coach.CoachFormat
 import com.polar.pulsecoach.coach.CoachReply
 import com.polar.pulsecoach.coach.CoachResponder
 import com.polar.pulsecoach.coach.CoachState
@@ -95,10 +96,10 @@ class CoachViewModel @Inject constructor(agent: CoachAgent) : ViewModel() {
 
     companion object {
         fun canSee(ctx: CoachContext): List<String> = listOfNotNull(
-            "${ctx.weights.size} weigh-ins",
-            ctx.measurements.size.takeIf { it > 0 }?.let { "$it measurements" },
-            ctx.checkIns.size.takeIf { it > 0 }?.let { "$it photo check-ins" },
-            if (ctx.goals.size == 1) "1 goal" else "${ctx.goals.size} goals",
+            CoachFormat.count(ctx.weights.size, "weigh-in"),
+            ctx.measurements.size.takeIf { it > 0 }?.let { CoachFormat.count(it, "measurement") },
+            ctx.checkIns.size.takeIf { it > 0 }?.let { CoachFormat.count(it, "photo check-in") },
+            CoachFormat.count(ctx.goals.size, "goal"),
             "Profile",
             if (ctx.restingHr == null) null else "Heart rate"
         )

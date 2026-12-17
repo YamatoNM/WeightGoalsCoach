@@ -34,7 +34,7 @@ object IntentMatcher {
             // Time words alone are a weak hint: "my week" is a status question, "lost this week" is about weight.
             p("week|month|lately", 1)
         ),
-        CoachIntent.HELP to listOf(p("help|what can you|what do you know|who are you|how do you work", 3)),
+        CoachIntent.HELP to listOf(p("help|what can you|what do you know|who are you|how do you work|ai|bot|robot|scripted|script|llm|chat ?gpt|are you (?:real|human)", 3)),
         CoachIntent.GREETING to listOf(p("hi|hello|hey|morning|evening|thanks|thank you", 1))
     )
 

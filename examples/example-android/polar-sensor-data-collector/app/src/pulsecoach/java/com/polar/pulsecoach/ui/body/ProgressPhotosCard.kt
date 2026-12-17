@@ -136,7 +136,7 @@ internal fun ProgressPhotosCard(state: BodyUiState, vm: BodyViewModel) {
                 border = BorderStroke(1.dp, PulseColors.BorderStrong),
                 colors = ButtonDefaults.outlinedButtonColors(backgroundColor = PulseColors.Surface, contentColor = PulseColors.Text)
             ) {
-                Text("Compare · ${state.checkIns.size} check-ins", style = PulseText.Body.copy(fontSize = 14.sp))
+                Text("Compare · ${state.checkIns.size} check-in${if (state.checkIns.size == 1) "" else "s"}", style = PulseText.Body.copy(fontSize = 14.sp))
             }
         }
         Text("Photos stay on this phone unless you share them with Coach.", style = PulseText.Small, color = PulseColors.TextMuted)

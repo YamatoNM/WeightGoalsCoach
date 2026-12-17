@@ -310,7 +310,7 @@ object PhotoCheckInRule : CoachRule {
                 CoachInsight(
                     "photos", Priority.LOW + 5, InsightKind.NUDGE, "Photo check-in due",
                     "It's been $weeks weeks since your last progress photos. Take a new set on the Body tab.",
-                    BodyStats.nextPhotosLabel(daysUntil) + " · ${ctx.checkIns.size} check-ins so far"
+                    BodyStats.nextPhotosLabel(daysUntil) + " · " + CoachFormat.count(ctx.checkIns.size, "check-in") + " so far"
                 )
             )
             else -> emptyList()

@@ -29,6 +29,7 @@ class IntentMatcherTest {
         assertIntent(CoachIntent.HEART, "how is my resting heart rate")
         assertIntent(CoachIntent.HEART, "Am I overtraining?")
         assertIntent(CoachIntent.HELP, "what can you do")
+        assertIntent(CoachIntent.HELP, "is it an ai or just scripted ?")
         assertIntent(CoachIntent.GREETING, "Hello!")
     }
 

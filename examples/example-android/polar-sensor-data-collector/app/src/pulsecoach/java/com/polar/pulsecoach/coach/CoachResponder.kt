@@ -2,6 +2,7 @@ package com.polar.pulsecoach.coach
 
 import com.polar.pulsecoach.body.BodyStats
 import com.polar.pulsecoach.body.MeasurementSite
+import com.polar.pulsecoach.coach.CoachFormat.count
 import com.polar.pulsecoach.coach.CoachFormat.date
 import com.polar.pulsecoach.coach.CoachFormat.days
 import com.polar.pulsecoach.coach.CoachFormat.num
@@ -38,8 +39,9 @@ object CoachResponder {
     )
 
     const val FALLBACK =
-        "I'm not sure what you mean. I work only from your Body log, goals and profile, so I can answer about " +
-            "weight, body fat, measurements, BMI, goals, progress photos, HR zones and what to do today."
+        "I'm not sure what you mean. I work only from your Body log, goals, profile and Verity Sense data, so I can " +
+            "answer about weight, body fat, measurements, BMI, goals, progress photos, heart rate, HRV, HR zones " +
+            "and what to do today."
 
     fun reply(question: String, ctx: CoachContext, insights: List<CoachInsight>): CoachReply =
         answer(IntentMatcher.match(question), ctx, insights)
@@ -78,12 +80,15 @@ object CoachResponder {
     private fun firstName(ctx: CoachContext) = ctx.profile.name.trim().substringBefore(' ').ifEmpty { "there" }
 
     private fun seen(ctx: CoachContext) =
-        "${ctx.weights.size} weigh-ins · ${ctx.measurements.size} measurements · ${ctx.checkIns.size} photo check-ins · ${ctx.goals.size} goals"
+        count(ctx.weights.size, "weigh-in") + " · " + count(ctx.measurements.size, "measurement") + " · " +
+            count(ctx.checkIns.size, "photo check-in") + " · " + count(ctx.goals.size, "goal") +
+            (ctx.sessionsThisWeek?.let { " · " + count(it, "session") + " this week" } ?: "")
 
     private fun help(ctx: CoachContext) = CoachReply(
-        "I'm a rule-based coach that runs on this phone. I compare your latest numbers with your own averages " +
-            "and goals: weight (7-day vs 28-day), body fat month on month, waist-to-height, goal pace and deadlines, " +
-            "and when it's time to log, measure or take photos. Heart-rate checks start once your Verity Sense data is in.",
+        "I'm a rule-based coach that runs on this phone, not a chat AI. I compare your latest numbers with your own " +
+            "averages and goals: weight (7-day vs 28-day), body fat month on month, waist-to-height, goal pace and " +
+            "deadlines, resting HR and HRV against your baseline, zone minutes and sessions this week, and when " +
+            "it's time to log, measure or take photos.",
         "I can see: " + seen(ctx)
     )
 
@@ -101,13 +106,13 @@ object CoachResponder {
         ctx.latestWeight?.let { w ->
             val ch = BodyStats.weightChange(ctx.weights, 30)
             parts += "You weigh ${num(w.weightKg)} kg" + (ch?.let { ", ${signed(it.delta)} kg over ${days(ctx.daysSince(it.sinceTimestamp).coerceAtLeast(1))}" } ?: "") + "."
-            ev += "${ctx.weights.size} weigh-ins"
+            ev += count(ctx.weights.size, "weigh-in")
         }
         BodyStats.latestBodyFat(ctx.weights)?.bodyFatPercent?.let { parts += "Body fat ${num(it)} %." }
         if (ctx.goals.isNotEmpty()) {
             val reached = ctx.goals.count { GoalMath.evaluate(it, ctx.metrics).reached }
-            parts += "$reached of ${ctx.goals.size} goals reached."
-            ev += "${ctx.goals.size} goals"
+            parts += "$reached of ${count(ctx.goals.size, "goal")} reached."
+            ev += count(ctx.goals.size, "goal")
         }
         val top = insights.firstOrNull { it.kind != InsightKind.INFO }
         if (top != null) {
@@ -164,7 +169,7 @@ object CoachResponder {
         val ev = listOfNotNull(
             avg7?.let { "7-day avg ${num(it)} kg" },
             avg28?.let { "28-day avg ${num(it)} kg" },
-            "${ctx.weights.count { it.timestamp > ctx.now - 28 * BodyStats.DAY_MS }} weigh-ins in 28 days"
+            count(ctx.weights.count { it.timestamp > ctx.now - 28 * BodyStats.DAY_MS }, "weigh-in") + " in 28 days"
         )
         return CoachReply(text.toString(), ev.joinToString(" · "))
     }
@@ -246,7 +251,7 @@ object CoachResponder {
             }
         }
         val reached = ctx.goals.count { GoalMath.evaluate(it, ctx.metrics).reached }
-        return CoachReply(lines.joinToString(". ") + ".", "$reached of ${ctx.goals.size} goals reached")
+        return CoachReply(lines.joinToString(". ") + ".", "$reached of ${count(ctx.goals.size, "goal")} reached")
     }
 
     private fun goalTarget(type: GoalType, target: Float) =
@@ -259,7 +264,7 @@ object CoachResponder {
         val last = ctx.checkIns.maxOf { it.timestamp }
         return CoachReply(
             "${BodyStats.nextPhotosLabel(until)}. Your last set is from ${date(dayOf(ctx, last))}.",
-            "${ctx.checkIns.size} check-ins · reminder every $weeks weeks"
+            count(ctx.checkIns.size, "check-in") + " · reminder every $weeks weeks"
         )
     }
 
