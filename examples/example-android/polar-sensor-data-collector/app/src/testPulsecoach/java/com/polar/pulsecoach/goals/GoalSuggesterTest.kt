@@ -3,11 +3,21 @@ package com.polar.pulsecoach.goals
 import com.polar.pulsecoach.body.BodyStats
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.After
+import org.junit.Before
 import org.junit.Test
+import java.util.Locale
 import java.time.LocalDate
 import java.time.ZoneOffset
 
 class GoalSuggesterTest {
+    private val savedLocale = Locale.getDefault()
+
+    // Coach numbers follow the phone's locale; pin it so expected texts use "70.5".
+    @Before fun pinLocale() = Locale.setDefault(Locale.US)
+
+    @After fun restoreLocale() = Locale.setDefault(savedLocale)
+
     private fun day(d: String) = LocalDate.parse(d).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
 
     @Test

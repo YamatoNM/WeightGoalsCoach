@@ -11,9 +11,19 @@ import com.polar.pulsecoach.goals.Goal
 import com.polar.pulsecoach.goals.GoalType
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.After
+import org.junit.Before
 import org.junit.Test
+import java.util.Locale
 
 class CoachRulesTest {
+    private val savedLocale = Locale.getDefault()
+
+    // Coach numbers follow the phone's locale; pin it so expected texts use "70.5".
+    @Before fun pinLocale() = Locale.setDefault(Locale.US)
+
+    @After fun restoreLocale() = Locale.setDefault(savedLocale)
+
 
     private val weightGoal = Goal(1, GoalType.WEIGHT, 80f, startValue = 90f, createdAt = 0, deadlineEpochDay = epochDayIn(28))
 

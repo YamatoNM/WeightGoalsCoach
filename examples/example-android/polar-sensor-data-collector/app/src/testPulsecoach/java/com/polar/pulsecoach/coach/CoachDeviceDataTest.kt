@@ -9,11 +9,21 @@ import com.polar.pulsecoach.heart.HrvResult
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.After
+import org.junit.Before
 import org.junit.Test
+import java.util.Locale
 import java.time.ZoneOffset
 
 /** Device data from stored HR, sessions and HRV checks reaches the Coach rules. */
 class CoachDeviceDataTest {
+    private val savedLocale = Locale.getDefault()
+
+    // Coach numbers follow the phone's locale; pin it so expected texts use "70.5".
+    @Before fun pinLocale() = Locale.setDefault(Locale.US)
+
+    @After fun restoreLocale() = Locale.setDefault(savedLocale)
+
     private val utc = ZoneOffset.UTC
     private val today = CoachTestData.TODAY
     private val now = CoachTestData.NOW

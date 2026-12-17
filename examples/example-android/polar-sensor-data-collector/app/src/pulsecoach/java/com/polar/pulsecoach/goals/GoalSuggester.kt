@@ -71,8 +71,8 @@ object GoalSuggester {
             type = GoalType.WAIST,
             target = target,
             deadlineWeeks = 12,
-            reason = "Your waist is ${String.format(Locale.US, "%.2f", ratio)} of your height. " +
-                "Keeping it under 0.5 lowers heart and metabolic risk."
+            reason = "Your waist is ${String.format(Locale.getDefault(), "%.2f", ratio)} of your height. " +
+                "Keeping it under ${one(0.5f)} lowers heart and metabolic risk."
         )
     }
 
@@ -84,5 +84,5 @@ object GoalSuggester {
     )
 
     private fun roundHalf(v: Float) = (v * 2).roundToInt() / 2f
-    private fun one(v: Float) = String.format(Locale.US, "%.1f", v)
+    private fun one(v: Float) = String.format(Locale.getDefault(), "%.1f", v)
 }
