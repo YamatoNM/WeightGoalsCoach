@@ -25,6 +25,7 @@ import androidx.compose.material.icons.outlined.MonitorWeight
 import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material.icons.outlined.TrackChanges
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -33,6 +34,7 @@ import com.polar.pulsecoach.ui.auth.RegisterScreen
 import com.polar.pulsecoach.ui.auth.RootViewModel
 import com.polar.pulsecoach.ui.profile.ProfileScreen
 import com.polar.pulsecoach.ui.settings.BackupScreen
+import com.polar.pulsecoach.ui.settings.RemindersScreen
 import com.polar.pulsecoach.ui.settings.SensorScreen
 import com.polar.pulsecoach.ui.settings.SettingsScreen
 import androidx.compose.ui.Alignment
@@ -78,6 +80,7 @@ private object Routes {
     const val EDIT_PROFILE = "settings/profile"
     const val SENSOR = "settings/sensor"
     const val BACKUP = "settings/backup"
+    const val REMINDERS = "settings/reminders"
     const val WORKOUT = "workout"
     const val SESSION = "sessions/{${SessionDetailViewModel.ARG_ID}}"
     fun session(id: Long) = "sessions/$id"
@@ -85,7 +88,11 @@ private object Routes {
 
 /** Picks the flow from the session: signed out → auth, new account → profile setup, else the tabs. */
 @Composable
-fun PulseCoachApp(rootViewModel: RootViewModel = hiltViewModel()) {
+/**
+ * [openTab] is a tab route to show once the main screens are up (from a reminder notification);
+ * [onTabOpened] clears it so it opens only once.
+ */
+fun PulseCoachApp(openTab: String? = null, onTabOpened: () -> Unit = {}, rootViewModel: RootViewModel = hiltViewModel()) {
     val session by rootViewModel.session.collectAsState()
     Box(
         Modifier
@@ -96,7 +103,7 @@ fun PulseCoachApp(rootViewModel: RootViewModel = hiltViewModel()) {
         when {
             s == null -> AuthFlow()
             !s.profile.profileCompleted -> Box(Modifier.statusBarsPadding()) { ProfileScreen(setup = true, onDone = {}) }
-            else -> MainFlow()
+            else -> MainFlow(openTab, onTabOpened)
         }
     }
 }
@@ -113,7 +120,7 @@ private fun AuthFlow() {
 }
 
 @Composable
-private fun MainFlow() {
+private fun MainFlow(requestedTab: String?, onTabOpened: () -> Unit) {
     val navController = rememberNavController()
     val backStack by navController.currentBackStackEntryAsState()
     val currentDestination = backStack?.destination
@@ -127,6 +134,11 @@ private fun MainFlow() {
             launchSingleTop = true
             restoreState = true
         }
+    }
+
+    LaunchedEffect(requestedTab) {
+        PulseTab.values().firstOrNull { it.route == requestedTab }?.let(openTab)
+        if (requestedTab != null) onTabOpened()
     }
 
     Scaffold(
@@ -172,12 +184,14 @@ private fun MainFlow() {
                     onBack = { navController.popBackStack() },
                     onEditProfile = { navController.navigate(Routes.EDIT_PROFILE) },
                     onOpenSensor = { navController.navigate(Routes.SENSOR) },
-                    onOpenBackup = { navController.navigate(Routes.BACKUP) }
+                    onOpenBackup = { navController.navigate(Routes.BACKUP) },
+                    onOpenReminders = { navController.navigate(Routes.REMINDERS) }
                 )
             }
             composable(Routes.EDIT_PROFILE) { ProfileScreen(setup = false, onDone = { navController.popBackStack() }) }
             composable(Routes.SENSOR) { SensorScreen(onBack = { navController.popBackStack() }) }
             composable(Routes.BACKUP) { BackupScreen(onBack = { navController.popBackStack() }) }
+            composable(Routes.REMINDERS) { RemindersScreen(onBack = { navController.popBackStack() }) }
             composable(Routes.WORKOUT) {
                 WorkoutScreen(
                     onClose = { navController.popBackStack() },

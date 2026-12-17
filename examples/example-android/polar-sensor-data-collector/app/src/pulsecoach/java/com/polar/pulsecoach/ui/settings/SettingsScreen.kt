@@ -67,6 +67,7 @@ fun SettingsScreen(
     onEditProfile: () -> Unit,
     onOpenSensor: () -> Unit = {},
     onOpenBackup: () -> Unit = {},
+    onOpenReminders: () -> Unit = {},
     viewModel: SettingsViewModel = hiltViewModel()
 ) {
     val session by viewModel.session.collectAsState()
@@ -110,6 +111,16 @@ fun SettingsScreen(
                 onChange = viewModel::setCoachConsent,
                 tint = PulseColors.Cyan
             )
+        }
+
+        PulseCard {
+            Text("Reminders", style = PulseText.SectionTitle, color = PulseColors.Text)
+            Text(
+                "Morning HRV check, weigh-ins and progress photos, at times you choose.",
+                style = PulseText.Body.copy(fontSize = 13.sp, lineHeight = 19.sp),
+                color = PulseColors.TextSecondary
+            )
+            SecondaryButton("Set reminders", onClick = onOpenReminders, modifier = Modifier.fillMaxWidth())
         }
 
         PulseCard {
