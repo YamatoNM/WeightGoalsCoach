@@ -62,7 +62,13 @@ class SettingsViewModel @Inject constructor(private val repository: AuthReposito
 }
 
 @Composable
-fun SettingsScreen(onBack: () -> Unit, onEditProfile: () -> Unit, onOpenSensor: () -> Unit = {}, viewModel: SettingsViewModel = hiltViewModel()) {
+fun SettingsScreen(
+    onBack: () -> Unit,
+    onEditProfile: () -> Unit,
+    onOpenSensor: () -> Unit = {},
+    onOpenBackup: () -> Unit = {},
+    viewModel: SettingsViewModel = hiltViewModel()
+) {
     val session by viewModel.session.collectAsState()
     val s = session ?: return
     val p = s.profile
@@ -104,6 +110,16 @@ fun SettingsScreen(onBack: () -> Unit, onEditProfile: () -> Unit, onOpenSensor: 
                 onChange = viewModel::setCoachConsent,
                 tint = PulseColors.Cyan
             )
+        }
+
+        PulseCard {
+            Text("Your data", style = PulseText.SectionTitle, color = PulseColors.Text)
+            Text(
+                "Stored only on this phone. Save a backup to Drive, or export to a spreadsheet.",
+                style = PulseText.Body.copy(fontSize = 13.sp, lineHeight = 19.sp),
+                color = PulseColors.TextSecondary
+            )
+            SecondaryButton("Backup & export", onClick = onOpenBackup, modifier = Modifier.fillMaxWidth())
         }
 
         if (s.isAdmin) {
