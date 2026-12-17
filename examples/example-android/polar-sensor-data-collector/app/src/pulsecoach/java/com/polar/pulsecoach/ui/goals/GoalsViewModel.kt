@@ -177,7 +177,7 @@ object Presenter {
             status.reached && type.kind == GoalKind.WEEKLY -> "done"
             status.reached -> "reached"
             createdToday -> "new"
-            type.kind == GoalKind.WEEKLY -> if (daysLeft == 0) "last day" else "$daysLeft days left"
+            type.kind == GoalKind.WEEKLY -> if (daysLeft == 0) "last day" else "${daysLeft + 1} days left"
             goal.deadlineEpochDay == null -> "no deadline"
             today.toEpochDay() > goal.deadlineEpochDay -> "overdue"
             else -> "by ${LocalDate.ofEpochDay(goal.deadlineEpochDay).format(DATE)}"
