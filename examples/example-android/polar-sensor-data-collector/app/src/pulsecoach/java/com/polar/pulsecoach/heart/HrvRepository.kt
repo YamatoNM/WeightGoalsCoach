@@ -15,6 +15,9 @@ interface HrvRepository {
 
     /** Keeps [result] for the signed-in account. */
     fun add(result: HrvResult)
+
+    /** Replaces all results of the signed-in account, e.g. from a backup. */
+    fun replaceAll(results: List<HrvResult>)
 }
 
 /**
@@ -36,6 +39,15 @@ class PrefsHrvRepository(private val auth: AuthRepository, private val prefs: Ke
         synchronized(this) {
             val all = (HrvCodec.decode(prefs.getString(key(owner))) + result).sortedBy { it.timestamp }.takeLast(MAX_RESULTS)
             prefs.putString(key(owner), HrvCodec.encode(all))
+            version.value++
+        }
+    }
+
+    override fun replaceAll(results: List<HrvResult>) {
+        val owner = auth.session.value?.profile?.email ?: return
+        synchronized(this) {
+            val kept = results.sortedBy { it.timestamp }.takeLast(MAX_RESULTS)
+            prefs.putString(key(owner), if (kept.isEmpty()) null else HrvCodec.encode(kept))
             version.value++
         }
     }

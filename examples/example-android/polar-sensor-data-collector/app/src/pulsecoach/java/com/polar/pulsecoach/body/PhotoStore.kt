@@ -29,6 +29,9 @@ class PhotoStore(private val context: Context) {
         return target
     }
 
+    /** A new empty photo file for [owner], e.g. for a photo restored from a backup. */
+    fun newFile(owner: String): File = File(dirFor(owner), "${UUID.randomUUID()}.jpg")
+
     fun delete(path: String) {
         val file = File(path)
         // Only ever delete inside our own photo folder.

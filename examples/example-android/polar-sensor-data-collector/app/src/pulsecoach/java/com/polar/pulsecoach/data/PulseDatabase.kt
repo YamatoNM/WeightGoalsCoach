@@ -5,6 +5,7 @@ import androidx.room.Database
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.Insert
+import androidx.room.OnConflictStrategy
 import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.RoomDatabase
@@ -41,6 +42,7 @@ abstract class PulseDatabase : RoomDatabase() {
     abstract fun deviceDao(): DeviceDao
     abstract fun stepsDao(): StepsDao
     abstract fun workoutDao(): WorkoutDao
+    abstract fun backupDao(): BackupDao
 
     companion object {
         val MIGRATION_1_2 = object : Migration(1, 2) {
@@ -327,4 +329,64 @@ interface WorkoutDao {
 
     @Query("DELETE FROM workout_detail WHERE ownerEmail = :owner AND sessionId = :sessionId")
     suspend fun delete(owner: String, sessionId: Long)
+}
+
+/**
+ * Whole-account reads, deletes and bulk inserts for backup and restore. Adds no tables, so the
+ * schema and version stay the same.
+ */
+@Dao
+interface BackupDao {
+    @Query("SELECT * FROM weight_entry WHERE ownerEmail = :owner ORDER BY timestamp")
+    suspend fun weights(owner: String): List<WeightEntryEntity>
+
+    @Query("SELECT * FROM measurement WHERE ownerEmail = :owner ORDER BY timestamp")
+    suspend fun measurements(owner: String): List<MeasurementEntity>
+
+    @Query("SELECT * FROM photo_check_in WHERE ownerEmail = :owner ORDER BY timestamp")
+    suspend fun checkIns(owner: String): List<PhotoCheckInEntity>
+
+    @Query("SELECT * FROM progress_photo WHERE ownerEmail = :owner")
+    suspend fun photos(owner: String): List<ProgressPhotoEntity>
+
+    @Query("SELECT * FROM goal WHERE ownerEmail = :owner ORDER BY createdAt")
+    suspend fun goals(owner: String): List<GoalEntity>
+
+    @Query("SELECT * FROM goal_suggestion_dismissal WHERE ownerEmail = :owner")
+    suspend fun dismissals(owner: String): List<GoalSuggestionDismissalEntity>
+
+    @Query("SELECT * FROM recorded_session WHERE ownerEmail = :owner ORDER BY startedAt")
+    suspend fun sessions(owner: String): List<RecordedSessionEntity>
+
+    /** One page of HR samples after [afterId]; there can be hundreds of thousands. */
+    @Query("SELECT * FROM hr_sample WHERE ownerEmail = :owner AND id > :afterId ORDER BY id LIMIT :limit")
+    suspend fun hrSamplesAfter(owner: String, afterId: Long, limit: Int): List<HrSampleEntity>
+
+    @Query("SELECT * FROM daily_steps WHERE ownerEmail = :owner ORDER BY epochDay")
+    suspend fun steps(owner: String): List<DailyStepsEntity>
+
+    @Query("SELECT * FROM workout_detail WHERE ownerEmail = :owner")
+    suspend fun details(owner: String): List<WorkoutDetailEntity>
+
+    @Query("DELETE FROM weight_entry WHERE ownerEmail = :owner") suspend fun deleteWeights(owner: String)
+    @Query("DELETE FROM measurement WHERE ownerEmail = :owner") suspend fun deleteMeasurements(owner: String)
+    @Query("DELETE FROM progress_photo WHERE ownerEmail = :owner") suspend fun deletePhotos(owner: String)
+    @Query("DELETE FROM photo_check_in WHERE ownerEmail = :owner") suspend fun deleteCheckIns(owner: String)
+    @Query("DELETE FROM goal WHERE ownerEmail = :owner") suspend fun deleteGoals(owner: String)
+    @Query("DELETE FROM goal_suggestion_dismissal WHERE ownerEmail = :owner") suspend fun deleteDismissals(owner: String)
+    @Query("DELETE FROM hr_sample WHERE ownerEmail = :owner") suspend fun deleteHrSamples(owner: String)
+    @Query("DELETE FROM recorded_session WHERE ownerEmail = :owner") suspend fun deleteSessions(owner: String)
+    @Query("DELETE FROM daily_steps WHERE ownerEmail = :owner") suspend fun deleteSteps(owner: String)
+    @Query("DELETE FROM workout_detail WHERE ownerEmail = :owner") suspend fun deleteDetails(owner: String)
+
+    @Insert suspend fun insertWeights(rows: List<WeightEntryEntity>)
+    @Insert suspend fun insertMeasurements(rows: List<MeasurementEntity>)
+    @Insert suspend fun insertCheckIn(row: PhotoCheckInEntity): Long
+    @Insert suspend fun insertPhotos(rows: List<ProgressPhotoEntity>)
+    @Insert suspend fun insertGoals(rows: List<GoalEntity>)
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertDismissals(rows: List<GoalSuggestionDismissalEntity>)
+    @Insert suspend fun insertSession(row: RecordedSessionEntity): Long
+    @Insert suspend fun insertHrSamples(rows: List<HrSampleEntity>)
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertSteps(rows: List<DailyStepsEntity>)
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertDetails(rows: List<WorkoutDetailEntity>)
 }
