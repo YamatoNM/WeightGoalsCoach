@@ -34,6 +34,7 @@ Also included:
 - Local accounts with log in and register.
 - A profile with height, weight, age, body fat and max HR. Max HR is estimated with Tanaka (208 − 0.7 × age) unless you set it, and HR zones are 50/60/70/80/90 % of max HR.
 - Settings, including consent for Coach to read your data.
+- Backup and export: save everything (optionally with progress photos) to one zip file wherever you choose, restore it on this or another phone, or export weight, measurements, sessions and HRV checks as CSV.
 
 ## Status
 
@@ -51,8 +52,9 @@ Work in progress, built step by step.
 | Today | Done, including phone step counting |
 | Heart | Done, including the 2-minute HRV check |
 | Sessions and Workout | Done |
+| Backup, restore and CSV export | Done |
 
-Today, Heart, Sessions and Workout are built and unit-tested, but not yet fully checked on a phone with the sensor.
+Every tab has been checked on a Pixel 9 with a Verity Sense, including the HRV check, a workout recorded in the background, and a backup restored on the phone.
 
 Log in and register run locally for now. The account layer sits behind an `AuthRepository` interface so a server can replace it later.
 
@@ -131,10 +133,11 @@ All data stays on the phone, in the app's private storage:
 | Data | Storage |
 |---|---|
 | Accounts, password hashes (salted PBKDF2-HMAC-SHA256), profile | `EncryptedSharedPreferences` (AES-256) |
-| Body log, goals (and later HR data and sessions) | Room / SQLite database `pulse_coach.db`, one owner per row |
+| Body log, goals, HR samples, sessions, workout details, daily steps | Room / SQLite database `pulse_coach.db`, one owner per row |
+| HRV check results, sensor pairing | Private `SharedPreferences`, per account |
 | Progress photos | JPEG files in the app's private `files/` folder |
 
-Several accounts can share one phone; each sees only its own data. Backup is turned off, so uninstalling the app deletes everything. Coach uses your data only after you allow it in Settings.
+Several accounts can share one phone; each sees only its own data. Android's automatic cloud backup is turned off, so uninstalling the app deletes everything unless you saved a backup in **Settings → Backup & export**. That file is a zip with a JSON file and, optionally, the photos. It is not encrypted, so keep it somewhere private. Restoring replaces the signed-in account's data in one transaction; a broken file changes nothing. Coach uses your data only after you allow it in Settings.
 
 ## License
 
