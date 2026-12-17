@@ -188,7 +188,7 @@ fun WorkoutScreen(
                 EffortAndNotes(rpe, { rpe = it }, notes, { notes = it })
             }
             rec != null -> LiveContent(rec, running?.activity ?: activity, viewModel::pick, status, live, totals, zones, now)
-            else -> SetupContent(activity, viewModel::pick, status, onOpenSettings)
+            else -> SetupContent(activity, viewModel::pick, status, live, now, onOpenSettings)
         }
         message?.let { Text(it, style = PulseText.Body, color = PulseColors.Amber) }
     }
@@ -279,12 +279,30 @@ private fun SensorChip(status: VerityStatus) {
 }
 
 @Composable
-private fun SetupContent(activity: Activity, onPick: (Activity) -> Unit, status: VerityStatus, onOpenSettings: () -> Unit) {
+private fun SetupContent(
+    activity: Activity,
+    onPick: (Activity) -> Unit,
+    status: VerityStatus,
+    live: HrReading?,
+    now: Long,
+    onOpenSettings: () -> Unit
+) {
+    // Same live HR as during a workout, so you can see the sensor works before starting.
+    val fresh = live?.takeIf { status.state == VerityConnectionState.CONNECTED && it.bpm > 0 && now - it.timestamp < STALE_MS }
     ActivityPicker(activity, onPick)
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text("HEART RATE · VERITY SENSE", style = PulseText.Eyebrow, color = PulseColors.TextMuted)
-        Row(verticalAlignment = Alignment.Bottom) {
-            Text("––", style = PulseText.BigNumber.copy(fontSize = 104.sp, lineHeight = 90.sp), color = PulseColors.BorderStrong)
+        Row(
+            verticalAlignment = Alignment.Bottom,
+            modifier = Modifier.semantics(mergeDescendants = true) {
+                contentDescription = fresh?.let { "${it.bpm} beats per minute" } ?: "No heart rate"
+            }
+        ) {
+            Text(
+                fresh?.bpm?.toString() ?: "––",
+                style = PulseText.BigNumber.copy(fontSize = 104.sp, lineHeight = 90.sp),
+                color = if (fresh != null) PulseColors.TextBright else PulseColors.BorderStrong
+            )
             Text(" bpm", style = PulseText.Body.copy(fontSize = 22.sp), color = PulseColors.TextMuted)
         }
     }

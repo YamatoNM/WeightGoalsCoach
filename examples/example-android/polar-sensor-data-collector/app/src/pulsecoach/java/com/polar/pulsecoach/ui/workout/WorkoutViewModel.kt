@@ -88,12 +88,14 @@ class WorkoutViewModel @Inject constructor(
     val message: StateFlow<String?> = _message.asStateFlow()
 
     private var visible = false
-    private var liveJob: Job? = null
+    private var hrJob: Job? = null
+    private var totalsJob: Job? = null
+    private var totalsFor: Long? = null
 
     init {
         // Back after process death or a config change with a finished workout open: show it again.
         savedState.get<Long>(KEY_FINISHED)?.let { id -> viewModelScope.launch { loadFinished(id) } }
-        // Stream live HR only while a workout runs and the screen is in front.
+        // Live HR streams while the screen is in front; totals only while a workout runs.
         viewModelScope.launch { activeRecording.collect { updateLive() } }
     }
 
@@ -120,17 +122,12 @@ class WorkoutViewModel @Inject constructor(
     }
 
     private fun updateLive() {
-        val rec = activeRecording.value
-        val want = visible && rec != null
-        if (!want) {
-            liveJob?.cancel()
-            liveJob = null
-            return
-        }
-        if (liveJob?.isActive == true) return
-        liveJob = viewModelScope.launch {
+        if (!visible) {
+            hrJob?.cancel()
+            hrJob = null
+        } else if (hrJob?.isActive != true) {
             // HR waits while the sensor is disconnected and resumes when it is back.
-            launch {
+            hrJob = viewModelScope.launch {
                 verity.heartRate
                     .catch { e ->
                         if (e is CancellationException) throw e
@@ -138,9 +135,19 @@ class WorkoutViewModel @Inject constructor(
                     }
                     .collect { if (it.bpm > 0 || _live.value == null) _live.value = it }
             }
-            launch {
+        }
+
+        val rec = activeRecording.value
+        if (!visible || rec == null || rec.sessionId != totalsFor) {
+            totalsJob?.cancel()
+            totalsJob = null
+            totalsFor = null
+        }
+        if (visible && rec != null && totalsJob?.isActive != true) {
+            totalsFor = rec.sessionId
+            totalsJob = viewModelScope.launch {
                 while (true) {
-                    refreshTotals(rec!!.sessionId)
+                    refreshTotals(rec.sessionId)
                     delay(TOTALS_REFRESH_MS)
                 }
             }
@@ -211,7 +218,8 @@ class WorkoutViewModel @Inject constructor(
     }
 
     override fun onCleared() {
-        liveJob?.cancel()
+        hrJob?.cancel()
+        totalsJob?.cancel()
     }
 
     private companion object {
